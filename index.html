@@ -220,11 +220,12 @@ table.t { border-collapse: collapse; width: 100%; font-size: 13px; }
       <div class="row">
         <label>Exibir
           <select id="fltStatus" onchange="App.render()">
-            <option value="todos" selected>Todos</option>
+            <option value="ate_data" selected>Com progressão até a data de referência</option>
             <option value="aptos">Somente aptos</option>
             <option value="pend">Aptos sem parecer emitido</option>
             <option value="90">Aptos e vencendo em até 90 dias</option>
             <option value="semdout" id="optSemDout">Prontos, mas sem doutorado</option>
+            <option value="todos">Todos os servidores (base completa)</option>
           </select>
         </label>
         <input id="fltBusca" placeholder="Filtrar nome ou SIAPE..." oninput="App.render()" size="20">
@@ -1272,6 +1273,8 @@ const ProgUI = {
       if (busca && !Utils.norm(r.nome).includes(busca) && !String(r.siape).includes(busca)) return;
       const venc90 = c.cls === "wa" && /^Faltam/.test(c.status || "");
       const jaEmitido = !!(c.emit && c.emit.parecer);
+      const ateRef = typeof c.dias === "number" && c.dias <= 0;
+      if (flt === "ate_data" && !ateRef) return;
       if (flt === "aptos" && !c.apto) return;
       if (flt === "pend" && (!c.apto || jaEmitido)) return;
       if (flt === "90" && !(c.apto || venc90)) return;
