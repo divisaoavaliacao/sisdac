@@ -1,0 +1,2897 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PROGESP / UFFS — Gestão de Carreira (Docentes e TAEs)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #f6f7f9;
+  --fg: #1c2330;
+  --card: #ffffff;
+  --bd: #d5dae2;
+  --ac: #008037;
+  --ac-soft: rgba(0, 128, 55, 0.1);
+  --ok: #177a3c;
+  --wa: #9a6700;
+  --no: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #14171c;
+    --fg: #e6e9ee;
+    --card: #1d2128;
+    --bd: #363c47;
+    --ac: #4cc27a;
+    --ac-soft: rgba(76, 194, 122, 0.15);
+    --ok: #5fd18a;
+    --wa: #e3b341;
+    --no: #ff8a80;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14171c;
+  --fg: #e6e9ee;
+  --card: #1d2128;
+  --bd: #363c47;
+  --ac: #4cc27a;
+  --ac-soft: rgba(76, 194, 122, 0.15);
+  --ok: #5fd18a;
+  --wa: #e3b341;
+  --no: #ff8a80;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.app { max-width: 1160px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.sub { color: var(--fg); opacity: .75; margin: 0 0 14px; font-size: 13.5px; }
+.card { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.between { justify-content: space-between; }
+label { font-size: 13px; }
+input, button, select, textarea { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--bd); border-radius: 6px; padding: 5px 8px; }
+button { cursor: pointer; background: var(--ac); color: #fff; border-color: var(--ac); font-weight: 500; }
+button.sec { background: transparent; color: var(--ac); }
+button.danger { background: transparent; color: var(--no); border-color: var(--no); }
+input.n { width: 64px; }
+.wrap { overflow-x: auto; }
+table.t { border-collapse: collapse; width: 100%; font-size: 13px; }
+.t th, .t td { border-bottom: 1px solid var(--bd); padding: 6px 8px; text-align: left; white-space: nowrap; }
+.ok { color: var(--ok); font-weight: 600; }
+.wa { color: var(--wa); font-weight: 600; }
+.no { color: var(--no); font-weight: 600; }
+.note { font-size: 12.5px; opacity: .78; }
+[hidden] { display: none !important; }
+.qcol { display: flex; flex-direction: column; gap: 3px; }
+
+/* Navegação em 2 níveis */
+.nav-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--bd); padding-bottom: 12px; margin-bottom: 12px; }
+.career-switch { display: inline-flex; background: var(--card); border: 1px solid var(--bd); border-radius: 8px; padding: 3px; gap: 4px; }
+.career-switch button { border: none; background: transparent; color: var(--fg); padding: 6px 14px; border-radius: 6px; font-weight: 600; }
+.career-switch button.active { background: var(--ac); color: #fff; }
+.sub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.sub-tabs button { border-radius: 20px; padding: 5px 14px; font-size: 13.5px; }
+.badge { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 12px; background: var(--ac-soft); color: var(--ac); font-weight: 600; margin-left: 6px; }
+.badge-ok { background: #dafbe1; color: #116329; margin-left: 0; }
+.badge-warn { background: #fff8c5; color: #7d4e00; margin-left: 0; }
+.badge-pend { background: #ffebe9; color: #82071e; margin-left: 0; }
+.campus-title { background: var(--ac-soft); color: var(--ac); padding: 8px 12px; border-left: 4px solid var(--ac); font-weight: 700; margin-top: 16px; border-radius: 4px; }
+.grid-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; background: var(--bg); padding: 12px; border-radius: 6px; border: 1px solid var(--bd); }
+
+/* Overlays / Modais */
+.overlay { display: none; position: fixed; inset: 0; background: var(--bg); overflow: auto; z-index: 20; padding: 16px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
+.overlay.open { display: block; }
+.modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 30; align-items: center; justify-content: center; padding: 16px; }
+.modal-backdrop.open { display: flex; }
+#parecer .bar { max-width: 820px; margin: 0 auto 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#paper { max-width: 820px; margin: 0 auto; background: #fff; color: #000; padding: 28px; font: 13px/1.5 Arial, sans-serif; border: 1px solid var(--bd); }
+#paper table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+#paper table.b td { border: 1px solid #000; padding: 4px 6px; }
+#paper h4 { margin: 14px 0 4px; font-size: 14px; }
+#paper .c { text-align: center; }
+#paper hr { border: 0; border-top: 1px solid #000; }
+
+/* Autocomplete */
+.ac-item { border: 1px solid var(--bd); border-radius: 6px; padding: 6px 10px; margin-top: 4px; cursor: pointer; background: var(--bg); }
+.ac-item:hover { border-color: var(--ac); background: var(--ac-soft); }
+
+@media print {
+  .app, #parecer .bar, .nopr { display: none !important; }
+  #parecer { position: static; display: block !important; padding: 0; background: #fff; }
+  #paper { border: 0; padding: 0; }
+}
+.brand { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: #ffffff; color: #16362a; padding: 10px 18px; border-radius: 12px; border-bottom: 4px solid #008037; margin-bottom: 14px; }
+.brand img { height: 54px; width: auto; display: block; }
+.brand b { font-size: 17px; display: block; }
+.brand span { font-size: 12.5px; opacity: .85; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="brand"><img alt="Universidade Federal da Fronteira Sul" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAggAAADCCAMAAAAbzsqqAAABgFBMVEX///////7+///+//7//v/+/v/+/v7+/v39/v/9/v79/v39/vz8/v39/f38/f78/f38/fz8/fv8/Pz7/f37/fz7/fv7/P37/Pz7/Pv6/Pv5+/r5+vn2+ffy9vTu8/Dp7+zj7Ofd6OLZ5t/W5N3R4NnJ3NPB18y708e30MSxzL+qyLmiw7OYvaySuaeMtaKFsZx9rJZzp49qoYhim4FZl3tRknRJjW5BiGg5hGIzgF0sfFgkeFMfdU8bcUsUcEcQbEQGbUMFbEIEbUIEbEIEbEEEbEADbEEKakEEa0EEa0AEakADa0EDa0ADaz8DakACa0ECa0ACaz8CakACaj8Caj4Ba0ABakABaj8Aaj8Aaj4HaT8BaT8BaT4BaT0AaT8AaT4AaT0IaD0HZDkEZjoBZzsBYzcAaDwAZzsAZjoAZTgAZDcAYzYAYjUAYjQAYTQAYTMCXzIAYDQAYDMAYDIAXzIAYDEAXzEAXzAAXjEAXjAAXi8FXTEAXTAAXS8AXS4AWSmDDz7fAABBNUlEQVR42u29iV9aSdMv3gHnzIUbXvg5PD9EQVABBdwXVESRkSAZiDFigigJbigIauKCwhX4129VdR8WJZPkfe8szpx6Pk9Gztqnu7q2rvo2YwoppJBCCimkkEIKKaSQQgoppJBCCimkkEIKKaSQQgoppJBCCimkkEIKKaSQQgoppJBCCimkkEIKKaSQQgoppJBCCimkkEIKKaSQQgoppJBCCimkkEIK/Q/o/wLaWE9U9gGD5AAAAABJRU5ErkJggg=="><div><b>Gestão de Carreira — Docentes e TAEs</b><span>PROGESP · Divisão de Avaliação e Carreira (DAC) / Sugestão de melhorias e erros (https://docs.google.com/document/d/1iNFEUALrOCCP5KWvC8nCAkRtze2ANOxIlTXpzUoYbl4/edit?usp=sharing)</span></div></div>
+  <!-- Nível 1: Seletor de Carreira e Painel Global -->
+  <div class="nav-top">
+    <div class="career-switch" role="tablist" aria-label="Carreira">
+      <button id="btnCarDoc" class="active" onclick="App.setCarreira('doc')">Docentes <span class="badge" id="bdgDoc">0</span></button>
+      <button id="btnCarTae" onclick="App.setCarreira('tae')">TAEs <span class="badge" id="bdgTae">0</span></button>
+    </div>
+    <div class="row">
+      <button class="sec" onclick="Painel.abrir()">Painel de Prazos e Emitidos</button>
+      <button class="danger" onclick="App.limparCacheLocal()" title="Apaga planilhas em cache (mantém emitidos)">Limpar Bases</button>
+    </div>
+  </div>
+
+  <!-- Nível 2: Sub-abas da Carreira Ativa -->
+  <div class="sub-tabs" id="subTabs"></div>
+
+  <h1 id="pageTitle">Parecer de Progressão e Promoção Docente</h1>
+  <p class="sub" id="pageSub">Lei nº 12.772/2012. Processamento 100% local no navegador; dados sensíveis (CPF, endereço) são ignorados.</p>
+
+  <!-- Pasta de dados: leitura direta dos 3 arquivos de uma só vez -->
+  <div class="card" id="cardPasta">
+    <div class="row between">
+      <div>
+        <b>Pasta de bases de servidores</b>
+        <span class="note" id="msgPasta" style="margin-left:6px">Lê automaticamente <code>Base de Servidores — Docentes</code>, <code>Base de Servidores — Taes</code> e <code>Dados Servidores</code>.</span>
+      </div>
+      <div class="row">
+        <button class="sec" id="btnPastaEsc" onclick="Pasta.escolher()">Escolher pasta…</button>
+        <button id="btnPastaLer" hidden onclick="Pasta.ler(true)">Atualizar da pasta</button>
+        <button class="sec" id="btnToggleManual" hidden onclick="App.toggleUploadManual()">Selecionar arquivos…</button>
+      </div>
+    </div>
+    <div class="note" id="detPasta" style="margin-top:4px"></div>
+  </div>
+
+  <!-- Card de Importação Unificada das 3 Bases (fallback / seleção múltipla) -->
+  <div class="card" id="cardUploadBases">
+    <div class="row between">
+      <div>
+        <b id="lblUpload">Bases de Servidores — Docentes, TAEs e Dados Servidores (.xls, .xlsx, .csv)</b>
+        <div class="note" id="msgBase" style="margin-top:2px">Selecione os 3 arquivos de uma só vez. A coluna <code>CLASSE FUNCIONAL</code> e a última progressão de <i>Dados Servidores</i> são aplicadas automaticamente aos Docentes.</div>
+      </div>
+      <div class="row">
+        <input type="file" id="fileBase" accept=".xls,.xlsx,.csv" multiple>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card de Avaliações (Exclusivo Docentes - Progressão) -->
+  <div class="card" id="cardAvalDoc">
+    <b>Planilha de Acompanhamento das Avaliações (Docentes)</b> <span class="note">opcional; cruza por SIAPE</span>
+    <div class="row" style="margin-top:8px">
+      <input type="file" id="fileAval" accept=".xls,.xlsx,.ods,.csv">
+      <span class="note" id="msgAval"></span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>Aba <input id="avalSheet" size="26" value="AVALIAÇÃO_Portaria 797_2014"></label>
+      <label>Status de conclusão <input id="avalStatusOk" size="42" value="AVALIAÇÃO CONCLUÍDA, AVALIADO NO EP, ASSOCIADO IV, TITULAR, RESOLUÇÃO 238/2026"></label>
+      <label>1ª coluna dos ciclos <input class="n" id="avalColIni" type="number" value="4"></label>
+      <label><input type="checkbox" id="avalExigir" checked> Exigir avaliação concluída para considerar apto</label>
+    </div>
+    <p class="note" style="margin:8px 0 0">Cada ciclo é lido como Início, “à”, Final e Status. Vale o último ciclo encerrado até a vigência.</p>
+  </div>
+
+  <!-- Card de Parâmetros de Interstício (Separado por Carreira) -->
+  <div class="card" id="cardParams">
+    <b>Parâmetros de Interstício e Referência</b>
+    <div class="row" style="margin-top:8px" id="paramsDoc">
+      <label>Progressão (mesma classe) <input class="n" type="number" id="p_prog" value="24"></label>
+      <label>A → B <input class="n" type="number" id="p_AB" value="24"></label>
+      <label>B → C <input class="n" type="number" id="p_BC" value="24"></label>
+      <label>C → D (Titular) <input class="n" type="number" id="p_CD" value="24"></label>
+    </div>
+    <div class="row" style="margin-top:8px" id="paramsTae" hidden>
+      <label>Interstício TAE (meses) <input class="n" type="number" id="p_tae" value="12"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>Data de referência <input type="date" id="refDate"></label>
+    </div>
+    <p class="note" id="noteDocTitular" style="margin:8px 0 0">Para Titular, exigem-se doutorado e aprovação em memorial/tese (informe a data da banca). A vigência é a mais tardia entre interstício e banca.</p>
+  </div>
+
+  <!-- Card de Dados da Portaria (Comum) -->
+  <div class="card">
+    <div class="row between">
+      <b>Dados da Portaria (Emissão Individual)</b>
+      <label style="cursor:pointer"><input type="checkbox" id="p_subst" onchange="App.toggleSubstituto(this.checked)"> Assinatura pelo Substituto (em exercício)</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>Nº inicial <input class="n" id="p_num" value="1896"></label>
+      <label>Data <input type="date" id="p_data"></label>
+      <label>Signatário <input id="p_nome" value="SERGIO BEGNINI" size="24"></label>
+      <label>Cargo <input id="p_cargo" value="Pró-Reitor de Gestão de Pessoas" size="36"></label>
+    </div>
+    <div class="note" id="p_preambulo_preview" style="margin-top:6px">Preâmbulo: <b>O PRÓ-REITOR DE GESTÃO DE PESSOAS DA UNIVERSIDADE FEDERAL DA FRONTEIRA SUL - UFFS</b></div>
+  </div>
+
+  <!-- SEÇÃO A: Tabela de Progressão / Promoção -->
+  <div class="card wrap" id="secProgressao" hidden>
+    <div class="row between" style="margin-bottom:10px">
+      <div class="row">
+        <label>Exibir
+          <select id="fltStatus" onchange="App.render()">
+            <option value="todos" selected>Todos</option>
+            <option value="aptos">Somente aptos</option>
+            <option value="pend">Aptos sem parecer emitido</option>
+            <option value="90">Aptos e vencendo em até 90 dias</option>
+            <option value="semdout" id="optSemDout">Prontos, mas sem doutorado</option>
+          </select>
+        </label>
+        <input id="fltBusca" placeholder="Filtrar nome ou SIAPE..." oninput="App.render()" size="20">
+        <button class="sec" onclick="ProgUI.selAptos()">Selecionar aptos</button>
+        <button class="sec" onclick="ProgUI.selNone()">Limpar seleção</button>
+      </div>
+      <div class="row">
+        <button onclick="ProgUI.abrirLoteProc()" title="Preencher o mesmo nº de processo para todos os marcados">Processo em lote</button>
+        <button onclick="DocGen.gerarPareceres()">Gerar pareceres</button>
+        <button onclick="DocGen.gerarPortariasIndividuais()">Gerar portarias individuais</button>
+      </div>
+    </div>
+    <div class="note" id="cntTabela" style="margin-bottom:8px"></div>
+    <table class="t">
+      <thead><tr id="theadProg"></tr></thead>
+      <tbody id="tbodyProg"></tbody>
+    </table>
+  </div>
+
+  <!-- SEÇÃO B: Formulário de RT (Docente) / IQ (TAE) -->
+  <div class="card" id="secTitulacao" hidden>
+    <div class="note" id="qFormInfo"></div>
+    <div class="row" style="margin-top:8px">
+      <label class="qcol" style="flex:1">Buscar servidor na base carregada (SIAPE ou Nome)
+        <input id="q_busca" oninput="TitUI.buscar()" placeholder="Digite o SIAPE ou parte do nome..." style="width:100%;box-sizing:border-box">
+      </label>
+    </div>
+    <div id="q_res"></div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px">
+      <label class="qcol">Servidor <input id="q_nome"></label>
+      <label class="qcol">SIAPE <input id="q_siape"></label>
+      <label class="qcol">Cargo <input id="q_cargo"></label>
+      <label class="qcol">Lotação <input id="q_lot"></label>
+      <label class="qcol">Data de exercício <input id="q_exerc"></label>
+      <label class="qcol">Nº do processo <input id="q_proc" placeholder="23205.000000/0000-00" oninput="Utils.maskProc(this)"></label>
+      <label class="qcol" id="lblCurso">Nome do curso <input id="q_curso"></label>
+      <label class="qcol">Vigência (a partir de) <input id="q_vig" type="date"></label>
+      <label class="qcol">Parecer
+        <select id="q_fav"><option>Favorável</option><option>Não Favorável</option></select>
+      </label>
+
+      <!-- Campos exclusivos IQ (TAE) -->
+      <label class="qcol field-iq">Titulação do curso
+        <select id="q_tit" onchange="TitUI.atualizarPct()">
+          <option>Graduação</option><option selected>Especialização</option><option>Mestrado</option><option>Doutorado</option>
+        </select>
+      </label>
+      <label class="qcol field-iq">Percentual (%) <select id="q_pct"><option value="25">25%</option><option value="30" selected>30%</option><option value="52">52%</option><option value="75">75%</option></select></label>
+
+      <!-- Campos exclusivos RT (Docente) -->
+      <label class="qcol field-rt">Classe
+        <select id="q_classe"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+      </label>
+      <label class="qcol field-rt">Nível (1–4)
+        <select id="q_nivel"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </label>
+      <label class="qcol field-rt">Titulação atual (De)
+        <select id="q_de"><option>Graduação</option><option>Aperfeiçoamento</option><option>Especialização</option><option selected>Mestrado</option><option>Doutorado</option></select>
+      </label>
+      <label class="qcol field-rt">Nova titulação (Para)
+        <select id="q_para"><option>Graduação</option><option>Aperfeiçoamento</option><option>Especialização</option><option>Mestrado</option><option selected>Doutorado</option></select>
+      </label>
+      <label class="field-rt" style="align-self:end;padding-bottom:6px">
+        <input type="checkbox" id="q_inc"> Incluir curso no parecer (portaria sempre inclui)
+      </label>
+    </div>
+
+    <label class="qcol" style="margin-top:10px">Observações do parecer
+      <textarea id="q_obs" rows="2" style="width:100%;box-sizing:border-box">O curso é recomendado/credenciado (CAPES/MEC) conforme comprovante em anexo a este processo.</textarea>
+    </label>
+
+    <div class="no" id="q_pend" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="q_bp" onclick="TitUI.gerarParecer()">Gerar parecer</button>
+      <button class="sec" onclick="TitUI.gerarPortaria()">Gerar portaria</button>
+      <button class="sec" onclick="TitUI.limpar()">Limpar formulário</button>
+      <label><input type="checkbox" id="q_novo" checked> Criar novo registro ao salvar em emitidos</label>
+      <span class="note" id="q_msg"></span>
+    </div>
+
+    <div id="q_prev" style="background:#fff;color:#000;padding:14px;border:1px solid var(--bd);border-radius:6px;margin-top:12px;overflow-x:auto"></div>
+  </div>
+  <!-- SEÇÃO C: RSC-PCCTAE (TAE) -->
+  <div class="card" id="secRsc" hidden oninput="RscUI.render()" onchange="RscUI.render()">
+    <div class="note">Parecer no padrão SIPAC (sem cabeçalho, data e assinatura) e portaria em .odt · <span id="r_base"></span></div>
+    <div class="row" style="margin-top:8px">
+      <label class="qcol" style="flex:1">Parecer da CRSC (PDF) — preenche os campos
+        <input type="file" id="r_pdf" accept=".pdf" onchange="RscUI.lerPdf(this.files[0])"></label>
+      <label class="qcol" style="flex:1">Buscar servidor na base TAE (SIAPE ou nome)
+        <input id="r_busca" oninput="RscUI.buscar()" placeholder="Digite o SIAPE ou parte do nome..." style="width:100%;box-sizing:border-box"></label>
+    </div>
+    <div id="r_res"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px">
+      <label class="qcol">Servidor <input id="r_nome"></label>
+      <label class="qcol">SIAPE <input id="r_siape"></label>
+      <label class="qcol">Cargo <input id="r_cargo"></label>
+      <label class="qcol">Lotação <input id="r_lot"></label>
+      <label class="qcol">Data de exercício (cadastro) <input id="r_dexp" placeholder="dd/mm/aaaa"></label>
+      <label class="qcol">Nº do processo <input id="r_proc" placeholder="23205.000000/0000-00" oninput="Utils.maskProc(this)"></label>
+      <label class="qcol">CRSC / unidade <select id="r_crsc"><option value="">-- Selecione --</option><option value="CRSC - Reitoria">CRSC - Reitoria</option><option value="CRSC - Campus Chapecó">CRSC - Campus Chapecó</option><option value="CRSC - Campus Cerro Largo">CRSC - Campus Cerro Largo</option><option value="CRSC - Campus Erechim">CRSC - Campus Erechim</option><option value="CRSC - Campus Passo Fundo">CRSC - Campus Passo Fundo</option><option value="CRSC - Campus Laranjeiras do Sul">CRSC - Campus Laranjeiras do Sul</option><option value="CRSC - Campus Realeza">CRSC - Campus Realeza</option></select></label>
+      <label class="qcol">Pontuação obtida <input id="r_pts" type="number" step="0.1"></label>
+      <label class="qcol">Titulação atual do servidor
+        <select id="r_tit" onchange="RscUI.aplicarTit()"><option>Ensino Médio</option><option>Graduação</option><option>Especialização</option><option>Mestrado</option></select></label>
+      <label class="qcol">Nível RSC-PCCTAE
+        <select id="r_niv"><option>I</option><option>II</option><option selected>III</option><option>IV</option><option>V</option><option>VI</option></select></label>
+      <label class="qcol">Vigência (data do parecer) <input id="r_dvig" type="date"></label>
+      <label class="qcol">Data de exercício no parecer da CRSC <input id="r_dcrsc" type="date"></label>
+      <label class="qcol">Estágio probatório?
+        <select id="r_est"><option value="nao">Não</option><option value="sim">Sim (impedimento)</option></select></label>
+    </div>
+    <label id="r_emBox" hidden style="display:block;margin-top:8px"><input type="checkbox" id="r_em"> Tratar divergência de data como <b>erro material sanável</b> (retificar de ofício, sem devolver à CRSC)</label>
+    <div class="no" id="r_alert" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px">
+      <button onclick="RscUI.gerarParecer()">Gerar parecer RSC</button>
+      <button class="sec" id="r_bpt" onclick="RscUI.gerarPortaria()">Gerar portaria (.odt)</button>
+      <button class="sec" onclick="RscUI.limpar()">Limpar formulário</button>
+      <span class="note" id="r_msg"></span>
+    </div>
+    <div id="r_prev" style="background:#fff;color:#000;padding:14px;border:1px solid var(--bd);border-radius:6px;margin-top:12px;overflow-x:auto"></div>
+  </div>
+
+  <!-- SEÇÃO D: Controle de Ciclos Avaliativos (Docentes) -->
+  <div class="card" id="secAvalCiclos" hidden>
+    <div class="row between" style="margin-bottom:10px">
+      <div class="row">
+        <button id="btnAvRel" onclick="AvalUI.setModo('relatorio')">Relatório por Mês e Lotação</button>
+        <button id="btnAvInd" class="sec" onclick="AvalUI.setModo('servidor')">Situação Individual do Servidor</button>
+      </div>
+      <span class="note" id="avInfoBase">0 servidor(es) com ciclos carregados</span>
+    </div>
+
+    <!-- Visão 1: Relatório Mensal -->
+    <div id="avTabRelatorio">
+      <div class="row" style="margin-bottom:12px;align-items:flex-end">
+        <label class="qcol">Mês/Ano de Término do Ciclo
+          <input type="month" id="avFiltroMes" onchange="AvalUI.gerarRelatorio()">
+        </label>
+        <label class="qcol">Filtrar Campus (Lotação)
+          <select id="avFiltroCampus" onchange="AvalUI.gerarRelatorio()"><option value="TODOS">Todos os Campi</option></select>
+        </label>
+        <label class="qcol">Situação do Ciclo
+          <select id="avFiltroSituacao" onchange="AvalUI.gerarRelatorio()">
+            <option value="PENDENTES">Apenas Não Concluídos / Em Avaliação</option>
+            <option value="AFAST">Apenas Afastamentos / Licenças</option>
+            <option value="TODOS">Todos no Mês</option>
+          </select>
+        </label>
+        <button onclick="AvalUI.gerarRelatorio()">Gerar Lista</button>
+        <button class="sec" onclick="AvalUI.exportarExcel()">Exportar Excel</button>
+        <button class="sec" onclick="AvalUI.imprimirRelatorio()">Imprimir / PDF</button>
+      </div>
+      <div id="avResultadoRelatorio"></div>
+    </div>
+
+    <!-- Visão 2: Consulta Individual -->
+    <div id="avTabServidor" hidden>
+      <div class="row" style="margin-bottom:12px">
+        <label class="qcol" style="flex:1;min-width:260px">Buscar Servidor (Nome ou SIAPE)
+          <input type="text" id="avBuscaServidor" list="avListaServidores" placeholder="Digite o nome ou SIAPE..." oninput="AvalUI.mostrarServidor()">
+          <datalist id="avListaServidores"></datalist>
+        </label>
+      </div>
+      <div id="avDetalheServidor"></div>
+    </div>
+  </div>
+
+  <p class="note" style="text-align:center;margin:22px 0 6px">Universidade Federal da Fronteira Sul — Pró-Reitoria de Gestão de Pessoas (PROGESP) · Divisão de Avaliação e Carreira (DAC)</p>
+</div>
+
+<!-- Overlay de Visualização / Impressão / Download -->
+<div id="parecer" class="overlay">
+  <div class="bar">
+    <button onclick="window.print()">Imprimir / Salvar PDF</button>
+    <span id="xb" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+    <button class="sec" onclick="DocGen.fechar()">Fechar</button>
+    <span id="xs" class="note"></span>
+  </div>
+  <div id="paper"></div>
+</div>
+
+<!-- Modal de Dias a Descontar -->
+<div id="dlgDescontos" class="modal-backdrop">
+  <div class="card" style="max-width:620px;width:100%;margin:0;max-height:90%;overflow:auto">
+    <b id="dtTitulo"></b>
+    <div id="dfCampos"></div>
+    <div class="row between" style="margin-top:12px">
+      <b>Total de afastamento: <span id="dtTotal">0</span> dia(s)</b>
+      <button onclick="ProgUI.fecharDescontos()">Concluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Processo em Lote -->
+<div id="dlgLote" class="modal-backdrop">
+  <div class="card" style="max-width:400px;width:100%;margin:0">
+    <b>Aplicar Nº de Processo em Lote</b>
+    <p class="note">O número informado será aplicado a todos os servidores selecionados na tabela atual.</p>
+    <input id="inpLoteProc" placeholder="23205.000000/0000-00" style="width:100%;box-sizing:border-box;margin:8px 0" oninput="Utils.maskProc(this)">
+    <div class="row between">
+      <button class="sec" onclick="$('dlgLote').classList.remove('open')">Cancelar</button>
+      <button onclick="ProgUI.aplicarLoteProc()">Aplicar aos selecionados</button>
+    </div>
+  </div>
+</div>
+
+<!-- Painel de Prazos e Emitidos -->
+<div id="pnl" class="overlay">
+  <div style="max-width:1160px;margin:0 auto">
+    <div class="row between" style="margin-bottom:12px">
+      <b style="font-size:18px">Painel de Prazos e Lista de Emitidos</b>
+      <div class="row">
+        <button class="sec" onclick="Painel.expPrazos()">Exportar prazos (CSV)</button>
+        <button class="sec" onclick="Painel.expEmitidos()">Exportar emitidos (CSV)</button>
+        <button class="sec" onclick="Painel.backup()">Backup (.json)</button>
+        <label class="note">Restaurar <input type="file" id="fbk" accept=".json"></label>
+        <button onclick="$('pnl').classList.remove('open')">Fechar</button>
+      </div>
+    </div>
+    <span class="note" id="pst"></span>
+    <div id="pnlBody"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ==========================================================================
+   1. UTILITÁRIOS PUROS (Datas, Formatação, Máscaras e Sanitização)
+   ========================================================================== */
+const Utils = {
+  esc: s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])),
+  norm: s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase(),
+  nk: v => String(v ?? "").replace(/\D/g, "").replace(/^0+/, ""),
+  MESES: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+  ROM: ["", "I", "II", "III", "IV"],
+
+  parseDate(v) {
+    if (!v) return null;
+    if (v instanceof Date) return isNaN(v) ? null : v;
+    if (typeof v === "number") return new Date(Math.round((v - 25569) * 86400000));
+    const m = String(v).trim().match(/^(\d{2})\/(\d{2})\/(\d{2,4})/);
+    if (m) {
+      let y = +m[3];
+      if (m[3].length === 2) y += y >= 70 ? 1900 : 2000;
+      return new Date(y, +m[2] - 1, +m[1]);
+    }
+    const i = String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return i ? new Date(+i[1], +i[2] - 1, +i[3]) : null;
+  },
+
+  dday(d) {
+    const x = this.parseDate(d);
+    if (!x) return null;
+    const y = new Date(x.getTime() + 12 * 3600000);
+    return new Date(y.getFullYear(), y.getMonth(), y.getDate());
+  },
+
+  fmtDate: d => d ? d.toLocaleDateString("pt-BR") : "—",
+  fmtDateShort: d => d ? d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—",
+  fmtIsoBr: s => s ? s.split("-").reverse().join("/") : "",
+  hojeIso: () => new Date().toLocaleDateString("sv-SE"),
+
+  addMonths(d, m) {
+    const x = new Date(d);
+    const day = x.getDate();
+    x.setMonth(x.getMonth() + m);
+    if (x.getDate() !== day) x.setDate(0);
+    return x;
+  },
+
+  addDays(d, n) {
+    const x = new Date(d);
+    x.setDate(x.getDate() + n);
+    return x;
+  },
+
+  titleCase(s) {
+    return String(s).toLowerCase()
+      .replace(/(^|\s)(\S)/g, (a, b, c) => b + c.toUpperCase())
+      .replace(/\b(De|Da|Do|Das|Dos|Em|E|Para)\b/g, x => x.toLowerCase());
+  },
+
+  fixCargo(s) {
+    return String(s).toUpperCase()
+      .replace(/CAO\b/g, "ÇÃO")
+      .replace(/COES\b/g, "ÇÕES")
+      .replace(/\bTECNICO\b/g, "TÉCNICO");
+  },
+
+  campusLabel(u) {
+    const s = String(u || "").trim();
+    const U = s.toUpperCase();
+    const campi = ["Cerro Largo", "Chapecó", "Erechim", "Laranjeiras do Sul", "Passo Fundo", "Realeza"];
+    const found = campi.find(c => U.includes(c.toUpperCase()));
+    return found ? `<i>campus:</i> ${found}` : `<i>lotação:</i> ${this.esc(s)}`;
+  },
+
+  campusNome(u) {
+    const U = String(u || "").toUpperCase();
+    const campi = ["Cerro Largo", "Chapecó", "Erechim", "Laranjeiras do Sul", "Passo Fundo", "Realeza"];
+    return campi.find(c => U.includes(c.toUpperCase())) || "Chapecó";
+  },
+
+  maskProc(el) {
+    let v = el.value.replace(/\D/g, "").slice(0, 17);
+    if (v.length > 5) v = v.slice(0, 5) + "." + v.slice(5);
+    if (v.length > 12) v = v.slice(0, 12) + "/" + v.slice(12);
+    if (v.length > 17) v = v.slice(0, 17) + "-" + v.slice(17);
+    el.value = v;
+  },
+
+  safeFileName(nome, siape) {
+    return String(nome).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_") + "_" + siape;
+  }
+};
+
+const AFASTAMENTOS = [
+  ["falt", "2.1.1 Total de faltas não justificadas"],
+  ["doenca", "2.1.2 Afastamento por motivo de doença em pessoa da família"],
+  ["conj", "2.1.3 Tempo de licença por afastamento de cônjuge"],
+  ["eleic", "2.1.4 Afastamento para eleição em cargo público (do registro até o 10º dia)"],
+  ["curso", "2.1.5 Afastamento para participação em curso de formação"],
+  ["org", "2.1.6 Afastamento para servir organismo internacional"],
+  ["part", "2.1.7 Tempo de licença por interesse particular"],
+  ["outro", "2.1.8 Total de dias de afastamento por outros motivos"]
+];
+const sumDescontos = r => AFASTAMENTOS.reduce((s, [k]) => s + (+((r.d || {})[k]) || 0), 0);
+
+/* Afastamentos lançados por período (datas): a licença por doença em pessoa da família só computa
+   o que exceder 30 dias em cada período de 12 meses (contado do 1º dia da 1ª licença); os demais tipos
+   contam integralmente cada lançamento (dias sobrepostos não são contados duas vezes). */
+const Periodos = {
+  U: s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5 : NaN; },
+  dias(p) { const a = this.U(p.i), b = this.U(p.f); return b >= a ? b - a + 1 : 0; },
+  effDoenca(days) {
+    let tot = 0, i = 0;
+    while (i < days.length) {
+      const s = new Date(days[i] * 864e5);
+      const e = Date.UTC(s.getUTCFullYear() + 1, s.getUTCMonth(), s.getUTCDate()) / 864e5 - 1;
+      let n = 0;
+      while (i < days.length && days[i] <= e) { n++; i++; }
+      tot += Math.max(0, n - 30);
+    }
+    return tot;
+  },
+  calc(r, k) {
+    const ps = ((r.per || {})[k] || []).filter(p => this.dias(p) > 0), S = new Set();
+    ps.forEach(p => { for (let d = this.U(p.i); d <= this.U(p.f); d++) S.add(d); });
+    const days = [...S].sort((a, b) => a - b);
+    return { ps, bruto: days.length, eff: k === "doenca" ? this.effDoenca(days) : days.length };
+  },
+  txt(r, k) {
+    const c = this.calc(r, k);
+    if (!c.ps.length) return "";
+    return " — período(s): " + c.ps.map(p => `${Utils.fmtIsoBr(p.i)} a ${Utils.fmtIsoBr(p.f)} (${this.dias(p)} dia(s))`).join("; ")
+      + (k === "doenca" ? ` — computados ${c.eff} dia(s), por exceder 30 dias em período de 12 meses` : "");
+  }
+};
+
+/* ==========================================================================
+   2. ESTADO CENTRALIZADO E ISOLADO POR CARREIRA
+   ========================================================================== */
+const State = {
+  carreira: "doc", // "doc" | "tae"
+  subAba: "prog",   // "prog" | "tit" | "rsc"
+  bases: {
+    doc: { servidores: [], avaliacoes: {}, avaliacoesLista: [], complemento: {} },
+    tae: { servidores: [], avaliacoes: {}, complemento: {} }
+  },
+  emitidos: [],
+
+  exercicioOverrides: {},
+
+  init() {
+    try {
+      this.emitidos = JSON.parse(localStorage.getItem("progesp_emitidos_v2") || localStorage.getItem("emitidos") || "[]");
+    } catch (_) { this.emitidos = []; }
+    try {
+      this.exercicioOverrides = JSON.parse(localStorage.getItem("progesp_exerc_overrides_v1") || "{}");
+    } catch (_) { this.exercicioOverrides = {}; }
+
+    try {
+      const cache = JSON.parse(localStorage.getItem("progesp_bases_v2") || "null");
+      if (cache && cache.doc && cache.tae) {
+        this.bases.doc.servidores = cache.doc.servidores || [];
+        this.bases.doc.complemento = cache.doc.complemento || {};
+        this.bases.tae.servidores = cache.tae.servidores || [];
+        this.bases.tae.complemento = cache.tae.complemento || {};
+      }
+    } catch (_) {}
+  },
+
+  saveBases() {
+    try {
+      const clean = list => list.map(({ c, ev, ...rest }) => rest);
+      localStorage.setItem("progesp_bases_v2", JSON.stringify({
+        doc: { servidores: clean(this.bases.doc.servidores), complemento: this.bases.doc.complemento || {} },
+        tae: { servidores: clean(this.bases.tae.servidores), complemento: this.bases.tae.complemento || {} }
+      }));
+    } catch (_) {}
+  },
+
+  saveEmitidos() {
+    try {
+      localStorage.setItem("progesp_emitidos_v2", JSON.stringify(this.emitidos));
+    } catch (_) {}
+  },
+
+  saveExercicioOverrides() {
+    try {
+      localStorage.setItem("progesp_exerc_overrides_v1", JSON.stringify(this.exercicioOverrides || {}));
+    } catch (_) {}
+  },
+
+  getDataExercicio(r, carId) {
+    const key = Utils.nk(r.siape);
+    const ov = (this.exercicioOverrides || {})[key];
+    if (ov && ov.data) {
+      return { data: ov.data, fonte: "manual", divergente: false, orig: r.adm };
+    }
+    if (carId === "doc" && this.bases.doc.avaliacoesLista && this.bases.doc.avaliacoesLista.length) {
+      const av = this.bases.doc.avaliacoesLista.find(x => Utils.nk(x.siape) === key);
+      if (av && av.exercicio && Utils.parseDate(av.exercicio)) {
+        const dAv = Utils.fmtDate(Utils.parseDate(av.exercicio));
+        const dOrig = r.adm ? Utils.fmtDate(Utils.parseDate(r.adm)) : "";
+        return { data: dAv, fonte: "avaliacao", divergente: !!(dOrig && dOrig !== dAv), orig: r.adm };
+      }
+    }
+    return { data: r.adm, fonte: "sigrh", divergente: false, orig: r.adm };
+  },
+
+  getAtivo() {
+    return this.bases[this.carreira];
+  },
+
+  findEmitido(carId, siape, toDestino) {
+    const prefix = carId === "tae" ? "T" : "D";
+    const key = `${prefix}|${String(siape).trim()}|${String(toDestino).trim()}`;
+    return this.emitidos.find(x => x.k === key) || null;
+  }
+};
+
+/* ==========================================================================
+   3. REGRAS DE NEGÓCIO DESVINCULADAS POR CARREIRA (Strategy Pattern)
+   ========================================================================== */
+const Carreiras = {
+  doc: {
+    id: "doc",
+    nome: "Docentes",
+    subAbas: [
+      { id: "prog", label: "Progressão / Promoção", titulo: "Parecer de Progressão e Promoção Docente", sub: "Lei nº 12.772/2012. Avaliação de interstício, banca de Titular e ciclos de avaliação." },
+      { id: "tit", label: "Retribuição por Titulação (RT)", titulo: "Retribuição por Titulação — Docentes", sub: "Formulário SIPAC F9858 e minuta de portaria (Art. 17 da Lei nº 12.772/2012)." },
+      { id: "aval", label: "Avaliações / Ciclos", titulo: "Controle de Ciclos Avaliativos — Docentes", sub: "Lista mensal por campus/lotação e consulta individual do histórico de ciclos (base compartilhada com a Progressão)." }
+    ],
+    ORDER: ["A001", "B001", "B002", "B003", "B004", "C001", "C002", "C003", "C004", "D001"],
+    NOMES: { A: "Assistente A", B: "Adjunto B", C: "Associado C", D: "Titular D" },
+
+    formatNivel(k) {
+      const n = +k.slice(1);
+      return (this.NOMES[k[0]] + " Nível " + Utils.ROM[n]).toUpperCase();
+    },
+
+    formatNivelPortaria(k) {
+      return this.formatNivel(k).replace(/NÍVEL (IV|I{1,3})$/, (m, x) => "NÍVEL " + Utils.ROM.indexOf(x));
+    },
+
+   avaliarCiclo(r, endInt) {
+      const avMap = State.bases.doc.avaliacoes;
+      if (!Object.keys(avMap).length) return null;
+      const nomeChave = "N:" + Utils.norm(r.nome).trim().replace(/\s+/g, " ");
+      const x = avMap[Utils.nk(r.siape)] || avMap[nomeChave];
+      if (!x || !x.ciclos.length) return { ok: false, txt: "Sem ciclo na planilha" };
+
+      const lim = Utils.dday(endInt);
+      const fs = v => Utils.fmtDate(Utils.dday(v)) || String(v);
+      const isAfast = st => /INTERESSE|PARTICULAR|LICENCA|SEM VENCIMENTO/i.test(Utils.norm(st));
+
+      // 1. Verifica se a vigência cai dentro de um ciclo de afastamento/licença
+      const cicloAfast = x.ciclos.find(c => {
+        const i = Utils.dday(c.ini), f = Utils.dday(c.fim);
+        return i && f && i <= lim && lim <= f && isAfast(c.st);
+      });
+      if (cicloAfast) {
+        return {
+          ok: false,
+          afastado: true,
+          iniAfast: Utils.dday(cicloAfast.ini),
+          fimAfast: Utils.dday(cicloAfast.fim),
+          txt: `${cicloAfast.st} (${fs(cicloAfast.ini)} à ${fs(cicloAfast.fim)}) — interrompe interstício`
+        };
+      }
+
+      // 2. Fluxo normal: busca ciclos encerrados até a vigência
+      const enc = x.ciclos.filter(c => {
+        const f = Utils.dday(c.fim);
+        return f && f <= lim && !isAfast(c.st);
+      }).sort((a, b) => Utils.dday(a.fim) - Utils.dday(b.fim));
+
+      if (!enc.length) return { ok: false, txt: "Nenhum ciclo encerrado até a vigência" };
+
+      const chavesOk = $("avalStatusOk").value.split(",").map(s => Utils.norm(s.trim())).filter(Boolean);
+      const isOk = st => {
+        const n = Utils.norm(st);
+        return !!n && !/REPROV|PENDENTE/.test(n) && !isAfast(n) && chavesOk.some(k => n.includes(k));
+      };
+
+      const l = enc[enc.length - 1];
+      const antPendente = enc.slice(0, -1).some(c => !isOk(c.st));
+      const stTxt = l.st || "Sem registro na planilha";
+      const ultOk = [...enc].reverse().find(c => isOk(c.st));
+      const extra = !isOk(l.st) && ultOk ? ` · última concluída: ${fs(ultOk.ini)} à ${fs(ultOk.fim)}` : "";
+
+      return {
+        ok: isOk(l.st),
+        txt: `${stTxt} (${fs(l.ini)} à ${fs(l.fim)})${extra}${antPendente ? " · ciclo anterior pendente" : ""}${x.dup ? " · SIAPE repetido na planilha" : ""}`
+      };
+    },
+
+    calcular(r) {
+      const i = this.ORDER.indexOf(r.pos);
+      if (i < 0) return { err: `Classe/padrão não reconhecidos (${Utils.esc(r.pos)})` };
+      if (i === this.ORDER.length - 1 || /^E/i.test(String(r.pos || ""))) return { fim: true };
+
+      const to = this.ORDER[i + 1];
+      const promo = to[0] !== r.pos[0];
+      const meses = promo ? +$("p_" + r.pos[0] + to[0]).value : +$("p_prog").value;
+      const exInfo = State.getDataExercicio(r, "doc");
+      const dEx = Utils.parseDate(exInfo.data);
+      const limite2013 = new Date(2013, 2, 1);
+      r.exInfo = { ...exInfo, alerta2013: !!(dEx && dEx <= limite2013 && exInfo.fonte === "sigrh") };
+      const base = Utils.parseDate(r.ultima) || dEx;
+      const diasDesc = sumDescontos(r);
+      let end = Utils.addDays(Utils.addMonths(base, meses), diasDesc);
+      const endInt = end;
+
+      const ref = Utils.parseDate($("refDate").value) || new Date();
+      const banca = Utils.parseDate(r.banca);
+      const semD = (to === "C001" || to === "D001") && !/DOUTOR/i.test(r.tit);
+      if (to === "D001" && banca && banca > end) end = banca;
+
+      const dias = Math.ceil((end - ref) / 86400000);
+      const ev = this.avaliarCiclo(r, endInt);
+      r.ev = ev;
+      const evOk = !ev || ev.ok || !$("avalExigir").checked;
+
+      let status, cls;
+      if (semD) { status = "Sem doutorado"; cls = "no"; }
+      else if (ev && ev.afastado) { status = "Em afastamento / licença"; cls = "wa"; }
+      else if (to === "D001" && !banca) { status = "Aguardando banca"; cls = "wa"; }
+      else if (dias > 0) { status = `Faltam ${dias} dias`; cls = dias <= 90 ? "wa" : ""; }
+      else if (!evOk) { status = "Avaliação não concluída"; cls = "wa"; }
+      else { status = "Apto"; cls = "ok"; }
+
+      const emit = State.findEmitido("doc", r.siape, to);
+      return {
+        to, promo, end, status, cls, meses, base, dias, emit,
+        apto: status === "Apto",
+        semDPronto: semD && dias <= 0 && evOk,
+        deLabel: this.formatNivel(r.pos),
+        paraLabel: this.formatNivel(to)
+      };
+    },
+    gerarHtmlParecer(r) {
+      const c = r.c, d = r.d || {};
+      const tipo = c.promo ? "Promoção" : "Progressão";
+      const T = `border='1' cellspacing='0' cellpadding='4' style='width:100%;border-collapse:collapse'`;
+      const H = t => `<p style='font-size:14px;font-weight:bold;margin:14px 0 4px'>${t}</p>`;
+      const ce = `style='text-align:center'`;
+      const obs = c.to === "D001" && r.banca ? `Aprovado na Banca de Prof. titular em ${Utils.fmtDate(Utils.parseDate(r.banca))}` : "";
+      return `<div style='font-family:Arial,sans-serif;font-size:13px;line-height:1.5;color:#000'>
+        <p ${ce}><b>PARECER PARA ${tipo.toUpperCase()} NA CARREIRA DO MAGISTÉRIO SUPERIOR</b></p><hr>
+        ${H("1 - Identificação")}
+        <table ${T}>
+          <tr><td colspan='2'>Servidor: ${Utils.esc(r.nome)}</td><td>Data de exercício: ${Utils.esc((r.exInfo && r.exInfo.data) || r.adm)}</td></tr>
+          <tr><td>Matrícula Siape: ${Utils.esc(r.siape)}</td><td colspan='2'>${Utils.campusLabel(r.unid)}</td></tr>
+          <tr><td colspan='2'>Cargo: ${Utils.esc(r.cargo)}</td><td>Classe/Nível: ${this.formatNivel(r.pos)}</td></tr>
+        </table><hr>
+        ${H("2 - Avaliação")}
+        ${AFASTAMENTOS.map(([k, l]) => `${l}: ${d[k] || 0}${Periodos.txt(r, k)}`).join("<br>")}<br>
+        <b>2.1.9 Total de interrupção de efetivo exercício: ${sumDescontos(r)}</b><br>
+        <b>2.2 Parecer da comissão de avaliação: __ Aprovado</b><hr>
+        ${H("3 - Parecer")}
+        Em conformidade com Lei Nº 12.772/2012 e normativas correlatas, considerando os demais elementos arrolados no presente processo, depreende-se que o servidor <b>${c.apto ? "PREENCHE" : "NÃO PREENCHE"}</b> os requisitos para a ${tipo} conforme segue:<br><br>
+        <table ${T}>
+          <tr><td rowspan='2' ${ce}>CLASSE/NÍVEL</td><td ${ce}>DE</td><td ${ce}>PARA</td><td ${ce}>VIGÊNCIA</td></tr>
+          <tr><td ${ce}>${this.formatNivel(r.pos)}</td><td ${ce}>${this.formatNivel(c.to)}</td><td ${ce}>${Utils.fmtDate(c.end)}</td></tr>
+        </table><br><hr>
+        ${H("Observações:")}${obs}
+      </div>`;
+    },
+
+    dadosPortariaIndividual(r, numOverride) {
+      const dt = Utils.parseDate($("p_data").value) || new Date();
+      const num = String(numOverride ?? $("p_num").value).trim();
+      const tipoTexto = r.c.promo ? "Promoção" : "Progressão Funcional por Mérito";
+      return {
+        num,
+        servidor: r,
+        tipoNome: r.c.promo ? "Promoção Docente" : "Progressão Docente",
+        titulo: `PORTARIA PROGESP/UFFS Nº ${num}, DE ${String(dt.getDate()).padStart(2, "0")} DE ${Utils.MESES[dt.getMonth()]} DE ${dt.getFullYear()}`,
+        intro: `${App.preambuloProReitor()}, no uso de suas atribuições legais e, considerando o disposto na Portaria Nº 4184/GR/UFFS/2025, a Lei 13.325/2016 e a Lei nº 12.772/2012,`,
+        cab: ["Nome", "Siape", "Vigência", "De Classe/Nível", "Para Classe/Nível", "Processo"],
+        wid: [2200, 1100, 1300, 1500, 1500, 2038],
+        grupos: [{
+          n: 1,
+          art: ` ${tipoTexto}, ao Professor do Magistério Superior, a seguir relacionado:`,
+          linhas: [[
+            String(r.nome).trim(),
+            String(r.siape).trim(),
+            Utils.fmtDate(r.c.end),
+            this.formatNivelPortaria(r.pos),
+            this.formatNivelPortaria(r.c.to),
+            r.proc || ""
+          ]]
+        }],
+        nf: 2,
+        nome: $("p_nome").value,
+        cargo: $("p_cargo").value
+      };
+    }
+  },
+
+  tae: {
+    id: "tae",
+    nome: "TAEs",
+    subAbas: [
+      { id: "prog", label: "Progressão por Mérito", titulo: "Parecer de Progressão por Mérito — Técnico-Administrativos", sub: "Lei nº 11.091/2005 e Lei nº 15.141/2025 (interstício de 12 meses de efetivo exercício)." },
+      { id: "tit", label: "Incentivo à Qualificação (IQ)", titulo: "Incentivo à Qualificação — Técnico-Administrativos", sub: "Formulário SIPAC F9941 e minuta de portaria (Art. 12 da Lei nº 11.091/2005 e Decreto 5.824/2006)." },
+      { id: "rsc", label: "RSC-PCCTAE", titulo: "Reconhecimento de Saberes e Competências — RSC-PCCTAE", sub: "Parecer SEACAR e portaria a partir do parecer da CRSC (Lei nº 11.091/2005 e Decreto nº 13.048/2026)." }
+    ],
+
+    calcular(r) {
+      const p = parseInt(String(r.pos).replace(/\D/g, ""), 10);
+      if (!p) return { err: `Padrão não reconhecido (${Utils.esc(r.pos)})` };
+      if (p >= 19) return { fim: true };
+
+      const exInfo = State.getDataExercicio(r, "tae");
+      r.exInfo = exInfo;
+      const base = Utils.parseDate(exInfo.data) || Utils.parseDate(r.ultima);
+      const meses = +$("p_tae").value || 12;
+      const end = Utils.addDays(Utils.addMonths(base, meses), sumDescontos(r));
+      const ref = Utils.parseDate($("refDate").value) || new Date();
+      const dias = Math.ceil((end - ref) / 86400000);
+      const to = p + 1;
+
+      const emit = State.findEmitido("tae", r.siape, to);
+      return {
+        p, to, end, promo: false, dias, emit,
+        apto: dias <= 0,
+        status: dias <= 0 ? "Apto" : `Faltam ${dias} dias`,
+        cls: dias <= 0 ? "ok" : dias <= 90 ? "wa" : "",
+        deLabel: String(p),
+        paraLabel: String(to)
+      };
+    },
+
+    gerarHtmlParecer(r) {
+      const c = r.c, d = r.d || {};
+      const T = `border='1' cellspacing='0' cellpadding='4' style='width:100%;border-collapse:collapse'`;
+      const ce = `style='text-align:center'`;
+      const H = t => `<p style='font-size:14px;font-weight:bold;margin:14px 0 4px'>${t}</p>`;
+      return `<div style='font-family:Times New Roman,serif;font-size:13px;line-height:1.5;color:#000'>
+        ${H("1 - Identificação")}
+        <table ${T}>
+          <tr><td colspan='2'>Servidor: ${Utils.esc(String(r.nome).trim())}</td><td>Data de exercício: ${Utils.esc((r.exInfo && r.exInfo.data) || r.adm)}</td></tr>
+          <tr><td>Matrícula Siape: ${Utils.esc(r.siape)}</td><td colspan='2'>${Utils.campusLabel(r.unid)}</td></tr>
+          <tr><td colspan='2'>Cargo: ${Utils.esc(String(r.cargo).trim())}</td><td>Classificação: ${c.p}</td></tr>
+        </table>
+        ${H("2 – Avaliação")}
+        ${AFASTAMENTOS.map(([k, t]) => `${t}: ${d[k] || 0}${Periodos.txt(r, k)}`).join("<br>")}<br>
+        2.1.9 Total de interrupção de efetivo exercício: <b>${sumDescontos(r)}</b><br>
+        <b>2.2 Avaliação de Desempenho: Aprovado</b>
+        ${H("3 - Parecer")}
+        Em conformidade com os parágrafos 1º e 2º do Art. 10-B da Lei Nº 11.091, de 12 Janeiro de 2005, e com os elementos arrolados depreende-se que o servidor ${c.apto ? "preenche" : "<b>não preenche</b>"} os requisitos para a Progressão por Mérito Profissional, conforme segue:<br><br>
+        <table ${T}>
+          <tr><td rowspan='2' ${ce}>PADRÃO DE VENCIMENTO</td><td ${ce}>DE</td><td ${ce}>PARA</td><td ${ce}>VIGÊNCIA</td></tr>
+          <tr><td ${ce}>${c.p}</td><td ${ce}>${c.to}</td><td ${ce}>${Utils.fmtDate(c.end)}</td></tr>
+        </table><br>
+        <p style='text-align:justify'>Obs.: Conforme dispõe a LEI Nº 15.141, DE 2 DE JUNHO DE 2025, a partir de 1º de janeiro de 2025, a progressão por mérito consiste na mudança para o padrão de vencimento imediatamente subsequente, a cada doze meses de efetivo exercício, condicionada à obtenção de resultado satisfatório em programa de avaliação de desempenho. Ressalta-se que, para fins de contagem do interstício, será considerado o tempo computado desde a última progressão.</p>
+      </div>`;
+    },
+
+    dadosPortariaIndividual(r, numOverride) {
+      const dt = Utils.parseDate($("p_data").value) || new Date();
+      const num = String(numOverride ?? $("p_num").value).trim();
+      return {
+        num,
+        servidor: r,
+        tipoNome: "Progressão por Mérito Profissional STA",
+        titulo: `PORTARIA PROGESP/UFFS Nº ${num}, DE ${String(dt.getDate()).padStart(2, "0")} DE ${Utils.MESES[dt.getMonth()]} DE ${dt.getFullYear()}`,
+        intro: `${App.preambuloProReitor()}, considerando o disposto na portaria Nº 4184/GR/UFFS/2025, a Portaria nº 347/GR/UFFS/2010, a Resolução Nº 48/CONSUNI CAPGP/UFFS/2022 e o Artigo 10 da Lei 11.091/2005,`,
+        cab: ["Nome", "Siape", "Cargo", "De", "Para", "Vigência", "Processo"],
+        wid: [2050, 1050, 2000, 650, 800, 1250, 1838],
+        grupos: [{
+          n: 1,
+          art: " Progressão por Mérito Profissional a(o) Servidor(a) Técnico Administrativo em Educação a seguir relacionado(a):",
+          linhas: [[
+            String(r.nome).trim(),
+            String(r.siape).trim(),
+            String(r.cargo).trim(),
+            String(r.c.p),
+            String(r.c.to),
+            Utils.fmtDateShort(r.c.end),
+            r.proc || ""
+          ]]
+        }],
+        nf: 2,
+        nome: $("p_nome").value,
+        cargo: $("p_cargo").value
+      };
+    }
+  }
+};
+
+/* ==========================================================================
+   4. IMPORTAÇÃO DE PLANILHAS (Com Particionamento Automático Opcional)
+   ========================================================================== */
+const Importer = {
+  _fmtDataCol(val) {
+    const d = Utils.parseDate(val);
+    return d ? Utils.fmtDate(d) : String(val ?? "").trim();
+  },
+
+  _normalizarClasseDoc(raw) {
+    const s = String(raw ?? "").trim().toUpperCase();
+    if (/^[A-E]$/.test(s)) return { letra: s, descritiva: false };
+    const m = s.match(/CLASSE\s+([A-E])\b/);
+    if (m) return { letra: m[1], descritiva: true };
+    if (/TITULAR/.test(s)) return { letra: "D", descritiva: true };
+    if (/ASSOCIAD/.test(s)) return { letra: "C", descritiva: true };
+    if (/ADJUNT/.test(s)) return { letra: "B", descritiva: true };
+    if (/ASSISTENT|AUXILIAR/.test(s)) return { letra: "A", descritiva: true };
+    return { letra: s, descritiva: false };
+  },
+
+  _parsePlanilha(rowsRaw, off) {
+    const hIdx = rowsRaw.findIndex(r => String(r[0]).trim().toUpperCase() === "SIAPE");
+    if (hIdx < 0) throw new Error("Cabeçalho 'SIAPE' não encontrado na primeira coluna.");
+
+    const H = rowsRaw[hIdx].map(x => String(x).trim().toUpperCase());
+    const col = (r, name) => {
+      const idx = H.indexOf(name);
+      return idx >= 0 ? r[idx] : "";
+    };
+
+    return rowsRaw.slice(hIdx + 1).filter(r => String(r[0]).trim()).map(r => {
+      const siape = String(col(r, "SIAPE")).trim();
+      const cargo = String(col(r, "CARGO")).trim();
+      const isDoc = /PROFESSOR/i.test(cargo);
+      const classeBruta = String(col(r, "CLASSE FUNCIONAL")).trim();
+      const clsInfo = isDoc
+        ? this._normalizarClasseDoc(classeBruta)
+        : { letra: classeBruta.toUpperCase(), descritiva: false };
+      const padrao = String(col(r, "PADRÃO")).trim().padStart(3, "0");
+
+      const ingressoSpf = this._fmtDataCol(col(r, "INGRESSO SPF"));
+      const admissao = this._fmtDataCol(col(r, "ADMISSÃO"));
+      const dataExercicio = ingressoSpf || admissao;
+      const ultima = this._fmtDataCol(col(r, "DATA ÚLTIMA PROGRESSÃO"));
+
+      return {
+        siape,
+        nome: String(col(r, "NOME")).trim(),
+        adm: dataExercicio,
+        admissaoOrig: admissao,
+        ingressoSpf,
+        ultima,
+        classe: clsInfo.letra,
+        padrao,
+        pos: clsInfo.letra + padrao,
+        classeIncorretaSigrh: isDoc && clsInfo.descritiva,
+        tit: String(col(r, "TITULAÇÃO")).trim(),
+        cargo,
+        unid: String(col(r, "UNIDADE DE EXERCÍCIO")).trim(),
+        clR: String(r[17 - off] ?? "").trim(),
+        pdR: String(r[18 - off] ?? "").trim()
+      };
+    });
+  },
+
+  _aplicarComplemento(lista, compMap) {
+    let corrigidos = 0;
+    lista.forEach(item => {
+      const comp = compMap[Utils.nk(item.siape)];
+      if (!comp) return;
+      const normCls = this._normalizarClasseDoc(comp.classe);
+      if (normCls.letra && /^[A-E]$/.test(normCls.letra)) {
+        item.classe = normCls.letra;
+        item.padrao = comp.padrao || item.padrao;
+        item.pos = item.classe + item.padrao;
+        item.classeIncorretaSigrh = false;
+        item.classeCorrigida = true;
+        corrigidos++;
+      }
+      if (comp.ultima) item.ultima = comp.ultima;
+      if (comp.ingressoSpf) item.adm = comp.ingressoSpf;
+      if (comp.tit) item.tit = comp.tit;
+    });
+    return corrigidos;
+  },
+
+  async lerDadosServidores(file) {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rowsRaw = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
+    let off = 0;
+    try { off = XLSX.utils.decode_range(sheet["!ref"]).s.c; } catch (_) {}
+
+    const registros = this._parsePlanilha(rowsRaw, off);
+    if (!registros.length) throw new Error("Nenhum servidor encontrado na planilha 'Dados dos Servidores'.");
+
+    const compMap = {};
+    registros.forEach(r => {
+      const normCls = this._normalizarClasseDoc(r.classe);
+      compMap[Utils.nk(r.siape)] = {
+        classe: normCls.letra || r.classe,
+        padrao: r.padrao,
+        ultima: r.ultima,
+        ingressoSpf: r.ingressoSpf || r.adm,
+        tit: r.tit
+      };
+    });
+
+    State.bases.doc.complemento = { ...(State.bases.doc.complemento || {}), ...compMap };
+    const corrigidos = this._aplicarComplemento(State.bases.doc.servidores, State.bases.doc.complemento);
+
+    if (!State.bases.doc.servidores.length) {
+      const docOnly = registros.filter(r => /PROFESSOR/i.test(r.cargo)).map(r => ({
+        ...r, d: {}, banca: "", proc: "", sel: false
+      }));
+      if (docOnly.length) State.bases.doc.servidores = docOnly;
+    }
+
+    return `${registros.length} registro(s) lido(s) em 'Dados dos Servidores' · ${corrigidos} docente(s) atualizado(s).`;
+  },
+
+  async lerServidores(file) {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rowsRaw = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: "" });
+    let off = 0;
+    try { off = XLSX.utils.decode_range(sheet["!ref"]).s.c; } catch (_) {}
+
+    const registros = this._parsePlanilha(rowsRaw, off);
+    const docList = [];
+    const taeList = [];
+
+    registros.forEach(r => {
+      const item = { ...r, d: {}, banca: "", proc: "", sel: false };
+      if (/PROFESSOR/i.test(r.cargo)) docList.push(item);
+      else taeList.push(item);
+    });
+
+    const mergeEdits = (novoList, antigoList) => {
+      const mapAntigo = new Map(antigoList.map(x => [x.siape, x]));
+      return novoList.map(n => {
+        const old = mapAntigo.get(n.siape);
+        return old ? { ...n, d: old.d || {}, per: old.per || {}, banca: old.banca || "", proc: old.proc || "", sel: !!old.sel } : n;
+      });
+    };
+
+    if (docList.length) {
+      const mergedDoc = mergeEdits(docList, State.bases.doc.servidores);
+      const corr = this._aplicarComplemento(mergedDoc, State.bases.doc.complemento || {});
+      State.bases.doc.servidores = mergedDoc;
+      const pendSigrh = mergedDoc.filter(x => x.classeIncorretaSigrh).length;
+      const aviso = pendSigrh && !corr
+        ? ` (Atenção: ${pendSigrh} docente(s) com CLASSE FUNCIONAL bruta do SIGRH — carregue 'Dados dos Servidores' para corrigir)`
+        : corr ? ` (${corr} corrigido(s) via 'Dados dos Servidores')` : "";
+
+      if (taeList.length) {
+        State.bases.tae.servidores = mergeEdits(taeList, State.bases.tae.servidores);
+        return `Planilha mista: ${docList.length} Docente(s) e ${taeList.length} TAE(s)${aviso}.`;
+      }
+      if (State.carreira !== "doc") App.setCarreira("doc");
+      return `${docList.length} Docente(s) carregado(s)${aviso}.`;
+    } else if (taeList.length) {
+      State.bases.tae.servidores = mergeEdits(taeList, State.bases.tae.servidores);
+      if (State.carreira !== "tae") App.setCarreira("tae");
+      return `${taeList.length} TAE(s) carregado(s) na base TAE.`;
+    } else {
+      throw new Error("Nenhum registro válido encontrado abaixo do cabeçalho.");
+    }
+  },
+
+  async lerAvaliacoesDoc(file) {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+    const want = Utils.norm($("avalSheet").value.trim());
+    const sn = wb.SheetNames.find(n => Utils.norm(n) === want) || wb.SheetNames.find(n => Utils.norm(n).includes("797"));
+    if (!sn) throw new Error(`Aba não encontrada. Abas disponíveis: ${wb.SheetNames.join(" | ")}`);
+
+    const rowsRaw = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: "" });
+    const isSiape = x => /^siape$/i.test(String(x).trim());
+    const isNome = x => /^servidor(\(a\))?$/i.test(String(x).trim());
+    let sc = 5, nc = 2, cc = -1, ec = -1, exc = -1, pc = -1, cicloStartCol = 9;
+
+    const hr = rowsRaw.slice(0, 15).findIndex(r => r.some(isSiape));
+    if (hr >= 0) {
+      const H = rowsRaw[hr].map(x => Utils.norm(String(x).trim()));
+      sc = rowsRaw[hr].findIndex(isSiape);
+      const foundNc = rowsRaw[hr].findIndex(isNome);
+      if (foundNc >= 0) nc = foundNc;
+      cc = H.findIndex(x => x.includes("CAMPUS") || x.includes("LOTACAO"));
+      ec = H.findIndex(x => x.includes("MAIL"));
+      exc = H.findIndex(x => x.includes("EXERCICIO"));
+      pc = H.findIndex(x => x.includes("MESA") || x.includes("SGPD") || x.includes("PROCESSO"));
+      const foundC1 = rowsRaw[hr].findIndex(x => /^ciclo\s*1$/i.test(String(x).trim()));
+      if (foundC1 >= 0) cicloStartCol = foundC1;
+    }
+
+    const start = Math.max(cicloStartCol + 3, (+$("avalColIni").value || 4) - 1);
+    const avMap = {};
+    const avLista = [];
+    let count = 0;
+
+    const addEntry = (key, ciclos, trackDup) => {
+      if (avMap[key]) {
+        const vistos = new Set(avMap[key].ciclos.map(x => +Utils.dday(x.fim) + "|" + x.st));
+        ciclos.forEach(x => { if (!vistos.has(+Utils.dday(x.fim) + "|" + x.st)) avMap[key].ciclos.push(x); });
+        if (trackDup) avMap[key].dup = true;
+        return false;
+      }
+      avMap[key] = { ciclos };
+      return true;
+    };
+
+    rowsRaw.forEach((r, idx) => {
+      if (idx <= hr) return;
+      if (r.some(isSiape) || r.some(isNome)) return;
+
+      const id = Utils.nk(r[sc]);
+      const nomeRaw = String(r[nc] ?? "").trim();
+      const nomeNorm = Utils.norm(nomeRaw).replace(/\s+/g, " ");
+      if (!id && !nomeNorm) return;
+
+      const ciclos = [];
+      for (let c = start; c < r.length; c++) {
+        if (!/^[àa]$/i.test(String(r[c - 2]).trim())) continue;
+        const ini = Utils.parseDate(r[c - 3]);
+        const fim = Utils.parseDate(r[c - 1]);
+        if (!fim || fim.getFullYear() < 1990) continue;
+        ciclos.push({
+          ini: ini || r[c - 3],
+          fim,
+          st: String(r[c] ?? "").trim()
+        });
+      }
+      if (!ciclos.length && !id) return;
+
+      avLista.push({
+        siape: String(r[sc] ?? "").trim(),
+        nome: nomeRaw,
+        campus: cc >= 0 ? String(r[cc] ?? "").trim() || "Sem Lotação" : "Sem Lotação",
+        email: ec >= 0 ? String(r[ec] ?? "").trim() : "",
+        exercicio: exc >= 0 ? (Utils.fmtDate(Utils.dday(r[exc])) || String(r[exc] ?? "").trim()) : "",
+        processo: pc >= 0 ? String(r[pc] ?? "").trim() : "",
+        ciclos
+      });
+
+      let added = false;
+      if (id) added = addEntry(id, ciclos, true);
+      if (nomeNorm) {
+        const addedNome = addEntry("N:" + nomeNorm, ciclos, !id);
+        if (!id) added = addedNome;
+      }
+      if (added) count++;
+    });
+
+    State.bases.doc.avaliacoes = avMap;
+    State.bases.doc.avaliacoesLista = avLista;
+    return `${count} servidor(es) lidos na aba "${sn}" (SIAPE col. ${sc + 1}, Nome col. ${nc + 1}).`;
+  },
+
+  async lerLoteBases(fileList) {
+    const arqs = Array.from(fileList || []);
+    const cat = f => {
+      const n = Utils.norm(f.name);
+      if (/AVALIA/.test(n)) return null;
+      if (/DADOS/.test(n)) return "comp";
+      if (/\bTAE|TECNICO/.test(n)) return "tae";
+      if (/DOCENTE|PROFESSOR/.test(n)) return "doc";
+      if (/SERVIDOR|BASE|CONSULTA/.test(n)) return "base";
+      return null;
+    };
+
+    const pick = {};
+    arqs.forEach(f => {
+      const c = cat(f);
+      if (c && (!pick[c] || f.lastModified > pick[c].lastModified)) pick[c] = f;
+    });
+
+    const antes = State.carreira;
+    const msgs = [];
+
+    for (const c of ["doc", "tae", "base"]) {
+      if (!pick[c]) continue;
+      try { msgs.push(`${pick[c].name}: ${await this.lerServidores(pick[c])}`); }
+      catch (e) { msgs.push(`${pick[c].name}: erro — ${e.message}`); }
+    }
+
+    if (pick.comp) {
+      try { msgs.push(`${pick.comp.name}: ${await this.lerDadosServidores(pick.comp)}`); }
+      catch (e) { msgs.push(`${pick.comp.name}: erro — ${e.message}`); }
+    }
+
+    State.saveBases();
+    if (State.carreira !== antes) App.setCarreira(antes);
+    App.render();
+    return msgs;
+  }
+};
+
+/* ==========================================================================
+   5. INTERFACE DA TABELA DE PROGRESSÃO / PROMOÇÃO
+   ========================================================================== */
+const ProgUI = {
+  modalIndex: null,
+
+  render() {
+    const car = Carreiras[State.carreira];
+    const lista = State.getAtivo().servidores;
+    const sec = $("secProgressao");
+
+    if (!lista.length) {
+      sec.hidden = true;
+      return;
+    }
+    sec.hidden = false;
+
+    const isDoc = State.carreira === "doc";
+    $("theadProg").innerHTML = isDoc
+      ? `<tr><th></th><th>SIAPE</th><th>Nome</th><th>Data Exerc.</th><th>Processo</th><th>Posição atual</th><th>Última prog.</th><th>Tipo</th><th>Destino</th><th>Descontos</th><th>Banca (Titular)</th><th>Vigência</th><th>Avaliação</th><th>Situação</th><th>Ação</th></tr>`
+      : `<tr><th></th><th>SIAPE</th><th>Nome</th><th>Data Exerc.</th><th>Processo</th><th>Cargo</th><th>Padrão</th><th>Última prog.</th><th>Descontos</th><th>Vigência</th><th>Situação</th><th>Ação</th></tr>`;
+
+    lista.forEach(r => { r.c = car.calcular(r); });
+
+    const flt = $("fltStatus").value;
+    const busca = Utils.norm($("fltBusca").value.trim());
+    const visiveis = [];
+
+    lista.forEach((r, idx) => {
+      const c = r.c;
+      if (c.fim) return;
+      if (busca && !Utils.norm(r.nome).includes(busca) && !String(r.siape).includes(busca)) return;
+      const venc90 = c.cls === "wa" && /^Faltam/.test(c.status || "");
+      const jaEmitido = !!(c.emit && c.emit.parecer);
+      if (flt === "aptos" && !c.apto) return;
+      if (flt === "pend" && (!c.apto || jaEmitido)) return;
+      if (flt === "90" && !(c.apto || venc90)) return;
+      if (flt === "semdout" && !c.semDPronto) return;
+      visiveis.push(idx);
+    });
+
+    visiveis.sort((a, b) => {
+      const emA = !!(lista[a].c.emit && lista[a].c.emit.parecer) ? 1 : 0;
+      const emB = !!(lista[b].c.emit && lista[b].c.emit.parecer) ? 1 : 0;
+      return emA - emB || a - b;
+    });
+
+    const aptosCount = lista.filter(r => r.c.apto).length;
+    let info = `${aptosCount} apto(s) de ${lista.length} servidor(es) · exibindo ${visiveis.length}`;
+    if (isDoc) {
+      const semDCount = lista.filter(r => r.c.semDPronto).length;
+      if (semDCount) info += ` · ${semDCount} pronto(s) sem doutorado`;
+      if (!Object.keys(State.bases.doc.avaliacoes).length) {
+        info += ` · ATENÇÃO: planilha de avaliações não carregada`;
+      }
+    }
+    $("cntTabela").textContent = info;
+
+    const colSpanTotal = isDoc ? 15 : 12;
+    $("tbodyProg").innerHTML = visiveis.map(k => {
+      const r = lista[k], c = r.c;
+      if (c.err) {
+        return `<tr><td></td><td>${Utils.esc(r.siape)}</td><td>${Utils.esc(r.nome)}</td><td colspan="${colSpanTotal - 3}" class="no">${c.err}</td></tr>`;
+      }
+
+      const chk = `<input type="checkbox" ${r.sel ? "checked" : ""} onchange="ProgUI.toggleSel(${k}, this.checked)">`;
+      const btnDesc = `<button class="sec" onclick="ProgUI.abrirDescontos(${k})">${sumDescontos(r)} dia(s)</button>`;
+      const inpProc = `<input size="20" value="${Utils.esc(r.proc || "")}" placeholder="23205.000000/0000-00" oninput="Utils.maskProc(this)" onchange="ProgUI.setProc(${k}, this.value)">`;
+
+      const tagEmit = c.emit && c.emit.parecer
+        ? `<div class="note" style="font-weight:600;color:var(--ok)">✓ Parecer emitido (${Utils.fmtDate(Utils.parseDate(c.emit.parecer))})</div>`
+        : "";
+      const rowStyle = c.emit && c.emit.parecer ? ` style="opacity:.78"` : "";
+
+      if (isDoc) {
+        const inpBanca = c.to === "D001"
+          ? `<input type="date" value="${r.banca || ""}" onchange="ProgUI.setBanca(${k}, this.value)">`
+          : "—";
+        const avalHtml = r.ev ? `<span class="${r.ev.ok ? "ok" : "wa"}">${Utils.esc(r.ev.txt)}</span>` : "—";
+        return `<tr${rowStyle}>
+          <td>${chk}</td>
+          <td>${Utils.esc(r.siape)}</td>
+          <td>${Utils.esc(r.nome)}</td>
+          <td>${ProgUI.renderCellExercicio(k, r)}</td>
+          <td>${inpProc}</td>
+          <td>${car.formatNivel(r.pos)}</td>
+          <td>${Utils.esc(r.ultima || r.adm)}</td>
+          <td>${c.promo ? "Promoção" : "Progressão"}</td>
+          <td>${car.formatNivel(c.to)}</td>
+          <td>${btnDesc}</td>
+          <td>${inpBanca}</td>
+          <td>${Utils.fmtDate(c.end)}</td>
+          <td>${avalHtml}</td>
+          <td class="${c.cls}">${c.status}${tagEmit}</td>
+          <td><button class="sec" onclick="DocGen.gerarPortariaLinha(${k})" title="Gerar portaria individual deste servidor">Portaria</button></td>
+        </tr>`;
+      } else {
+        return `<tr${rowStyle}>
+          <td>${chk}</td>
+          <td>${Utils.esc(r.siape)}</td>
+          <td>${Utils.esc(r.nome)}</td>
+          <td>${ProgUI.renderCellExercicio(k, r)}</td>
+          <td>${inpProc}</td>
+          <td>${Utils.esc(r.cargo)}</td>
+          <td>${r.pos[0]}-${String(c.p).padStart(3, "0")} → ${c.to}</td>
+          <td>${Utils.esc(r.ultima || r.adm)}</td>
+          <td>${btnDesc}</td>
+          <td>${Utils.fmtDate(c.end)}</td>
+          <td class="${c.cls}">${c.status}${tagEmit}</td>
+          <td><button class="sec" onclick="DocGen.gerarPortariaLinha(${k})" title="Gerar portaria individual deste servidor">Portaria</button></td>
+        </tr>`;
+      }
+    }).join("") || `<tr><td colspan="${colSpanTotal}" class="note">Nenhum servidor encontrado neste filtro.</td></tr>`;
+  },
+
+  renderCellExercicio(k, r) {
+    const info = r.exInfo || { data: r.adm, fonte: "sigrh" };
+    const badges = [];
+    if (info.fonte === "manual") badges.push(`<span class="note" title="Corrigida manualmente" style="color:var(--ac)">● manual</span>`);
+    else if (info.fonte === "avaliacao") badges.push(`<span class="note" title="Obtida da planilha de Avaliações" style="color:var(--ok)">● aval.</span>`);
+    if (info.divergente) badges.push(`<span class="wa" title="SIGRH informa: ${Utils.esc(info.orig)}">⚠ div.</span>`);
+    if (info.alerta2013) badges.push(`<span class="wa" title="Data ≤ 01/03/2013 — verificar enquadramento Lei 12.772/2012">⚠ ≤2013</span>`);
+    return `<div style="display:flex;flex-direction:column;gap:2px">
+      <span>${Utils.esc(info.data || "—")} <button class="sec" style="padding:1px 5px;font-size:11px" onclick="ProgUI.editarExercicio(${k})" title="Corrigir data de exercício (salvo no navegador)">✎</button></span>
+      ${badges.length ? `<span style="font-size:11px;display:flex;gap:4px;flex-wrap:wrap">${badges.join(" ")}</span>` : ""}
+    </div>`;
+  },
+
+  editarExercicio(k) {
+    const r = State.getAtivo().servidores[k];
+    if (!r) return;
+    const key = Utils.nk(r.siape);
+    const atual = (r.exInfo && r.exInfo.data) || r.adm || "";
+    const resp = prompt(`Data de exercício para ${r.nome} (SIAPE ${r.siape}).\nUse dd/mm/aaaa (ou deixe em branco para restaurar a fonte automática):`, atual);
+    if (resp === null) return;
+    const limpo = resp.trim();
+    if (!limpo) {
+      delete State.exercicioOverrides[key];
+    } else {
+      const d = Utils.parseDate(limpo);
+      if (!d) { alert("Data inválida. Use o formato dd/mm/aaaa."); return; }
+      State.exercicioOverrides[key] = { data: Utils.fmtDate(d), nome: r.nome };
+    }
+    State.saveExercicioOverrides();
+    this.render();
+  },
+
+  toggleSel(k, val) {
+    State.getAtivo().servidores[k].sel = val;
+    State.saveBases();
+  },
+  setProc(k, val) {
+    State.getAtivo().servidores[k].proc = val;
+    State.saveBases();
+  },
+  setBanca(k, val) {
+    State.getAtivo().servidores[k].banca = val;
+    State.saveBases();
+    this.render();
+  },
+  selAptos() {
+    State.getAtivo().servidores.forEach(r => { if (r.c && r.c.apto) r.sel = true; });
+    State.saveBases();
+    this.render();
+  },
+  selNone() {
+    State.getAtivo().servidores.forEach(r => { r.sel = false; });
+    State.saveBases();
+    this.render();
+  },
+  selecionados() {
+    return State.getAtivo().servidores.filter(r => r.sel && r.c && r.c.to);
+  },
+
+  abrirDescontos(k) {
+    this.modalIndex = k;
+    const r = State.getAtivo().servidores[k];
+    r.d = r.d || {}; r.per = r.per || {};
+    $("dtTitulo").textContent = `Dias a descontar — ${r.nome}`;
+    this.renderDescontos();
+    $("dlgDescontos").classList.add("open");
+  },
+  renderDescontos() {
+    const r = State.getAtivo().servidores[this.modalIndex];
+    r.d = r.d || {}; r.per = r.per || {};
+    $("dfCampos").innerHTML = AFASTAMENTOS.map(([id, label]) => {
+      const ps = r.per[id] || [], has = ps.length > 0, c = Periodos.calc(r, id);
+      return `<div style="margin-top:8px">
+        <div class="row between"><label>${label}</label><span>
+          <input class="n" type="number" min="0" value="${r.d[id] || 0}" ${has ? 'readonly title="calculado pelas datas lançadas"' : ""} onchange="ProgUI.setDesconto('${id}', this.value)">
+          <button class="sec" onclick="ProgUI.addPeriodo('${id}')">+ datas</button></span></div>
+        ${ps.map((p, j) => `<div class="row" style="margin:3px 0 0 12px"><input type="date" value="${p.i}" onchange="ProgUI.setPeriodo('${id}',${j},'i',this.value)"> a <input type="date" value="${p.f}" onchange="ProgUI.setPeriodo('${id}',${j},'f',this.value)"> <span class="note">${Periodos.dias(p)} dia(s)</span><button class="sec" onclick="ProgUI.delPeriodo('${id}',${j})">×</button></div>`).join("")}
+        ${has && id === "doenca" ? `<div class="note" style="margin-left:12px">Lançados: ${c.bruto} dia(s) · computados: ${c.eff} (só o que excede 30 dias em cada período de 12 meses)</div>` : ""}
+      </div>`;
+    }).join("");
+    $("dtTotal").textContent = sumDescontos(r);
+  },
+  _syncPer(id) {
+    const r = State.getAtivo().servidores[this.modalIndex];
+    r.d = r.d || {};
+    if ((r.per[id] || []).length) r.d[id] = Periodos.calc(r, id).eff;
+    State.saveBases();
+    this.renderDescontos();
+    this.render();
+  },
+  addPeriodo(id) {
+    const r = State.getAtivo().servidores[this.modalIndex];
+    r.per = r.per || {};
+    (r.per[id] = r.per[id] || []).push({ i: "", f: "" });
+    this._syncPer(id);
+  },
+  setPeriodo(id, j, f, v) {
+    State.getAtivo().servidores[this.modalIndex].per[id][j][f] = v;
+    this._syncPer(id);
+  },
+  delPeriodo(id, j) {
+    const r = State.getAtivo().servidores[this.modalIndex];
+    r.per[id].splice(j, 1);
+    if (!r.per[id].length) { r.d = r.d || {}; r.d[id] = 0; }
+    this._syncPer(id);
+  },
+  setDesconto(id, val) {
+    const r = State.getAtivo().servidores[this.modalIndex];
+    r.d = r.d || {};
+    r.d[id] = Math.max(0, +val || 0);
+    $("dtTotal").textContent = sumDescontos(r);
+    State.saveBases();
+    this.render();
+  },
+  fecharDescontos() {
+    $("dlgDescontos").classList.remove("open");
+  },
+
+  abrirLoteProc() {
+    if (!this.selecionados().length) {
+      $("msgBase").textContent = "Selecione ao menos um servidor na tabela.";
+      return;
+    }
+    $("inpLoteProc").value = "";
+    $("dlgLote").classList.add("open");
+  },
+  aplicarLoteProc() {
+    const val = $("inpLoteProc").value.trim();
+    this.selecionados().forEach(r => { r.proc = val; });
+    State.saveBases();
+    $("dlgLote").classList.remove("open");
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   6. INTERFACE DE RT (DOCENTE) E IQ (TAE)
+   ========================================================================== */
+const TitUI = {
+  IQP: { "Graduação": 25, "Especialização": 30, "Mestrado": 52, "Doutorado": 75 },
+  TIT: ["Graduação", "Aperfeiçoamento", "Especialização", "Mestrado", "Doutorado"],
+  DIPL: { "Doutorado": "Doutor", "Mestrado": "Mestre", "Especialização": "Especialista", "Aperfeiçoamento": "Aperfeiçoamento", "Graduação": "Graduado" },
+  DEN: { A: "Assistente A", B: "Adjunto B", C: "Associado C", D: "Titular", E: "Titular" },
+  OBS_PADRAO: "O curso é recomendado/credenciado (CAPES/MEC) conforme comprovante em anexo a este processo.",
+  rascunhos: { doc: null, tae: null },
+  registroAtualKey: null,
+
+  salvarRascunho(carId) {
+    this.rascunhos[carId] = {
+      busca: $("q_busca").value,
+      nome: $("q_nome").value,
+      siape: $("q_siape").value,
+      cargo: $("q_cargo").value,
+      lot: $("q_lot").value,
+      exerc: $("q_exerc").value,
+      proc: $("q_proc").value,
+      curso: $("q_curso").value,
+      vig: $("q_vig").value,
+      fav: $("q_fav").value,
+      tit: $("q_tit").value,
+      pct: $("q_pct").value,
+      classe: $("q_classe").value,
+      nivel: $("q_nivel").value,
+      de: $("q_de").value,
+      para: $("q_para").value,
+      inc: $("q_inc").checked,
+      obs: $("q_obs").value,
+      novo: $("q_novo").checked,
+      msg: $("q_msg").textContent,
+      registroAtualKey: this.registroAtualKey
+    };
+  },
+
+  carregarRascunho(carId) {
+    const d = this.rascunhos[carId];
+    $("q_res").innerHTML = "";
+    if (!d) {
+      ["busca", "nome", "siape", "cargo", "lot", "exerc", "proc", "curso", "vig"].forEach(id => { $("q_" + id).value = ""; });
+      $("q_fav").value = "Favorável";
+      $("q_tit").value = "Especialização";
+      $("q_pct").value = "30";
+      $("q_classe").value = "A";
+      $("q_nivel").value = "1";
+      $("q_de").value = "Mestrado";
+      $("q_para").value = "Doutorado";
+      $("q_inc").checked = false;
+      $("q_obs").value = this.OBS_PADRAO;
+      $("q_novo").checked = true;
+      $("q_msg").textContent = "";
+      this.registroAtualKey = null;
+      return;
+    }
+    $("q_busca").value = d.busca;
+    $("q_nome").value = d.nome;
+    $("q_siape").value = d.siape;
+    $("q_cargo").value = d.cargo;
+    $("q_lot").value = d.lot;
+    $("q_exerc").value = d.exerc;
+    $("q_proc").value = d.proc;
+    $("q_curso").value = d.curso;
+    $("q_vig").value = d.vig;
+    $("q_fav").value = d.fav;
+    $("q_tit").value = d.tit;
+    $("q_pct").value = d.pct;
+    $("q_classe").value = d.classe;
+    $("q_nivel").value = d.nivel;
+    $("q_de").value = d.de;
+    $("q_para").value = d.para;
+    $("q_inc").checked = d.inc;
+    $("q_obs").value = d.obs;
+    $("q_novo").checked = d.novo;
+    $("q_msg").textContent = d.msg;
+    this.registroAtualKey = d.registroAtualKey;
+  },
+
+  qv: id => $("q_" + id).value.trim(),
+
+  render() {
+    const isDoc = State.carreira === "doc";
+    document.querySelectorAll(".field-rt").forEach(el => el.hidden = !isDoc);
+    document.querySelectorAll(".field-iq").forEach(el => el.hidden = isDoc);
+
+    const baseLen = State.getAtivo().servidores.length;
+    const formCode = isDoc ? "F9858 - RETRIBUIÇÃO POR TITULAÇÃO - PARECER SEACAR" : "F9941 - INCENTIVO A QUALIFICAÇÃO - PARECER SEACAR";
+    $("qFormInfo").textContent = `Formulário SIPAC: ${formCode} · Base ${Carreiras[State.carreira].nome}: ${baseLen} servidor(es) carregado(s).`;
+    $("lblCurso").firstChild.textContent = isDoc ? "Curso / área (usado na portaria) " : "Nome do curso ";
+    $("q_bp").textContent = `Gerar parecer (${formCode.split(" - ")[0]})`;
+
+    const faltam = [["nome", "servidor"], ["proc", "nº do processo"], ["vig", "vigência"], ["curso", "curso"]]
+      .filter(([i]) => !this.qv(i)).map(a => a[1]);
+    let aviso = faltam.length ? `Campos pendentes: ${faltam.join(", ")}. ` : "";
+    if (isDoc && this.TIT.indexOf(this.qv("para")) <= this.TIT.indexOf(this.qv("de"))) {
+      aviso += "Atenção: a nova titulação não é superior à atual.";
+    }
+    $("q_pend").textContent = aviso;
+    $("q_prev").innerHTML = this.htmlParecer();
+  },
+
+  atualizarPct() {
+    $("q_pct").value = this.IQP[$("q_tit").value] || 0;
+    this.render();
+  },
+
+  buscar() {
+    const q = Utils.norm($("q_busca").value).trim();
+    const box = $("q_res");
+    box.innerHTML = "";
+    if (!q) return;
+
+    const lista = State.getAtivo().servidores;
+    if (!lista.length) {
+      box.innerHTML = `<div class="note">Nenhum relatório de ${Carreiras[State.carreira].nome} carregado acima.</div>`;
+      return;
+    }
+
+    const isNum = /^\d+$/.test(q);
+    if (isNum) {
+      const exato = lista.filter(x => String(x.siape).trim() === q);
+      if (exato.length === 1) { this.selecionarServidor(q); return; }
+    }
+
+    const matches = lista.filter(x => isNum ? String(x.siape).includes(q) : Utils.norm(x.nome).includes(q));
+    box.innerHTML = matches.slice(0, 8).map(x => `
+      <div class="ac-item" onclick="TitUI.selecionarServidor('${Utils.esc(x.siape)}')">
+        <b>${Utils.esc(x.nome)}</b> — SIAPE ${Utils.esc(x.siape)} — ${Utils.esc(x.cargo)}
+        ${x.clR ? ` (Classe ${Utils.esc(x.clR)} / Nível ${Utils.esc(x.pdR)})` : ""}
+      </div>
+    `).join("") || `<div class="note">Nenhum servidor encontrado.</div>`;
+  },
+
+  selecionarServidor(siape) {
+    this.registroAtualKey = null;
+    const x = State.getAtivo().servidores.find(r => String(r.siape).trim() === siape);
+    if (!x) return;
+
+    $("q_nome").value = x.nome;
+    $("q_siape").value = x.siape;
+    const exInfo = State.getDataExercicio(x, State.carreira);
+    $("q_exerc").value = exInfo.data || x.adm;
+
+    if (State.carreira === "doc") {
+      $("q_cargo").value = "Professor do Magistério Superior";
+      $("q_lot").value = `Campus ${Utils.campusNome(x.unid)}`;
+
+      const p = String(x.pos || "");
+      const mCl = Utils.norm(x.clR || "").match(/\b([A-E])\b/);
+      const cl = mCl ? mCl[1] : p[0];
+      const nv = parseInt(String(x.pdR || "").replace(/\D/g, ""), 10) || parseInt(p.slice(1), 10);
+      if (this.DEN[cl]) $("q_classe").value = cl;
+      if (nv >= 1 && nv <= 4) $("q_nivel").value = String(nv);
+
+      const t = Utils.norm(x.tit);
+      $("q_de").value = /DOUTOR/.test(t) ? "Doutorado" : /MESTR/.test(t) ? "Mestrado" : /ESPECIAL/.test(t) ? "Especialização" : /APERFEI/.test(t) ? "Aperfeiçoamento" : /GRADUA/.test(t) ? "Graduação" : "Mestrado";
+      $("q_msg").textContent = (this.DEN[cl] && nv >= 1 && nv <= 4)
+        ? `Classe/Nível lidos: ${cl} / ${nv}`
+        : `Verifique Classe/Nível manualmente (R="${x.clR || ""}", S="${x.pdR || ""}").`;
+    } else {
+      $("q_cargo").value = Utils.titleCase(Utils.fixCargo(x.cargo));
+      $("q_lot").value = String(x.unid || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+      $("q_msg").textContent = "";
+    }
+
+    $("q_res").innerHTML = "";
+    $("q_busca").value = "";
+    this.render();
+  },
+
+  nivelDocTexto() {
+    const cl = this.qv("classe");
+    return "DE".includes(cl) ? this.DEN.D : `${this.DEN[cl]} Nível ${Utils.ROM[+this.qv("nivel")]}`;
+  },
+
+  htmlParecer() {
+    const p = (t, b) => `<p style='font-family:Arial,sans-serif;font-size:12pt;margin:0 0 6pt'>${b ? "<b>" + t + "</b>" : t}</p>`;
+    const fav = this.qv("fav") === "Favorável"
+      ? "[ X ] Favorável&nbsp;&nbsp;&nbsp;[&nbsp;&nbsp;] Não Favorável"
+      : "[&nbsp;&nbsp;] Favorável&nbsp;&nbsp;&nbsp;[ X ] Não Favorável";
+    const idBlock = p("Servidor: " + Utils.esc(this.qv("nome")))
+      + p("Matrícula Siape: " + Utils.esc(this.qv("siape")))
+      + p("Cargo: " + Utils.esc(this.qv("cargo")))
+      + p("Lotação: " + Utils.esc(this.qv("lot")))
+      + p("Data de Exercício: " + Utils.esc(this.qv("exerc")));
+    const obs = this.qv("obs") ? p("- " + Utils.esc(this.qv("obs"))) : "";
+
+    if (State.carreira === "tae") {
+      return p("Parecer sobre Requerimento de Incentivo à Qualificação - " + Utils.esc(this.qv("proc"))) + "<br>"
+        + p("1. Identificação:", 1) + idBlock + "<br>"
+        + p("2. Análise do processo:", 1) + p("Nome do Curso: " + Utils.esc(this.qv("curso")).toUpperCase()) + "<br>"
+        + p("3. Parecer SEACAR:", 1)
+        + p("Parecer: " + fav)
+        + p("Percentual: " + this.qv("pct") + "%")
+        + p("Vigência da Concessão a partir de: " + Utils.fmtIsoBr(this.qv("vig"))) + "<br>"
+        + p("Observações:", 1) + obs;
+    } else {
+      const td = (a, b) => `<tr><td style='padding:3pt'>${p(a)}</td><td style='padding:3pt'>${p(b, 1)}</td></tr>`;
+      const niv = this.nivelDocTexto();
+      return `<table border='3' style='width:50%'><tr><td style='padding:3pt'>${p("PROCESSO:")}</td><td style='padding:3pt;text-align:center'>${p(Utils.esc(this.qv("proc")))}</td></tr></table><br>`
+        + p("1. IDENTIFICAÇÃO DO REQUERENTE", 1) + idBlock + "<br>"
+        + p("2. PARECER SEACAR:", 1) + p("Parecer: " + fav)
+        + `<table border='3' style='width:100%'>`
+        + td("À concessão de:", "Retribuição por Titulação")
+        + td("De Classe/Nível:", `${niv} - ${this.qv("de")}`)
+        + td("Para Classe/Nível:", `${niv} - ${this.qv("para")}`)
+        + td("Vigência:", Utils.fmtIsoBr(this.qv("vig")))
+        + td("Pela apresentação do Diploma/Certificado de:", this.DIPL[this.qv("para")])
+        + ($("q_inc").checked && this.qv("curso") ? td("Curso:", Utils.esc(this.qv("curso"))) : "")
+        + `</table><br>` + p("Observações:", 1) + obs;
+    }
+  },
+
+  dadosPortaria(vals, numOverride) {
+    const q = vals ? (k => String(vals[k] ?? "")) : (k => this.qv(k));
+    const dt = Utils.parseDate($("p_data").value) || new Date();
+    const num = String(numOverride ?? $("p_num").value);
+    const dd = String(dt.getDate()).padStart(2, "0");
+    const M = Utils.MESES[dt.getMonth()];
+    const y = dt.getFullYear();
+    const base = { num, nome: $("p_nome").value, cargo: $("p_cargo").value, nf: 2, ...(vals ? { servidor: { nome: vals.nome, siape: vals.siape } } : {}) };
+    const cons = `${App.preambuloProReitor()}, considerando o disposto na Portaria Nº 4184/GR/UFFS/2025, `;
+
+    if (vals ? vals.mod === "iq" : State.carreira === "tae") {
+      return {
+        ...base,
+        tipoNome: "Incentivo à Qualificação",
+        titulo: `PORTARIA PROGESP/UFFS Nº ${num}, DE ${dd} DE ${M} DE ${y}`,
+        intro: cons + "o Art. 12 da Lei nº 11.091/2005, e o Art. 1º do Decreto 5.824/2006,",
+        cab: ["Nome/Servidor", "Siape", "Cargo", "Vigência", "Percentual", "Processo"],
+        wid: [2200, 1000, 2000, 1300, 1100, 2038],
+        grupos: [{
+          n: 1,
+          art: " Incentivo à Qualificação, ao Servidor Técnico-Administrativo em Educação a seguir relacionado(a):",
+          linhas: [[Utils.titleCase(q("nome")), q("siape"), q("cargo"), Utils.fmtIsoBr(q("vig")), q("pct") + "%", q("proc")]]
+        }]
+      };
+    } else {
+      return {
+        ...base,
+        tipoNome: "Retribuição por Titulação",
+        titulo: `PORTARIA PROGESP/UFFS Nº ${num}, DE ${dd} DE ${M} DE ${y}`,
+        intro: cons + "o Art. 1º, § 2º, e o Art. 17 da Lei 12.772/2012,",
+        grupos: [{
+          n: 1,
+          art: ` Retribuição por Titulação, ao(a) servidor(a) ${q("nome").toUpperCase()}, Siape ${q("siape")}, ${q("cargo")}, Classe ${q("classe")}, Nível ${Utils.ROM[+q("nivel")]}, pela conclusão de ${q("para")} em ${q("curso").toUpperCase()}, com vigência em ${Utils.fmtIsoBr(q("vig"))}, conforme o Processo ${q("proc")}.`
+        }]
+      };
+    }
+  },
+
+  validar() {
+    if (!this.qv("nome")) {
+      $("q_msg").textContent = "Informe ou busque um servidor antes de gerar.";
+      return false;
+    }
+    $("q_msg").textContent = "";
+    return true;
+  },
+
+  gerarParecer() {
+    if (!this.validar()) return;
+    const formCode = State.carreira === "doc" ? "F9858" : "F9941";
+    $("paper").innerHTML = `
+      <div class="nopr" style="margin-bottom:8px">
+        <button onclick="DocGen.copiarElemento(0)">Copiar parecer para o SIPAC (${formCode})</button>
+        <b>${Utils.esc(this.qv("nome"))}</b>
+      </div>
+      <div class="pp">${this.htmlParecer()}</div>`;
+    $("xb").innerHTML = `
+      <button class="sec" onclick="DocGen.baixarParecerUnicoHtml()">Baixar HTML</button>
+      <button class="sec" onclick="DocGen.registrarEmitido('parecer')">Registrar como emitido</button>`;
+    $("xs").textContent = "";
+    $("parecer").classList.add("open");
+  },
+
+  gerarPortaria() {
+    if (!this.validar()) return;
+    DocGen.gerarPortaria();
+  },
+
+  limpar() {
+    this.rascunhos[State.carreira] = null;
+    this.carregarRascunho(State.carreira);
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   7. GERAÇÃO DE DOCUMENTOS (HTML, ZIP, DOCX, CLIPBOARD E REGISTRO)
+   ========================================================================== */
+const DocGen = {
+  fechar() {
+    $("parecer").classList.remove("open");
+  },
+
+  gerarPareceres() {
+    const sel = ProgUI.selecionados();
+    if (!sel.length) {
+      $("msgBase").textContent = "Selecione ao menos um servidor na tabela.";
+      return;
+    }
+    const car = Carreiras[State.carreira];
+    $("paper").innerHTML = sel.map((r, i) => `
+      <div class="nopr" style="margin-bottom:8px">
+        <button onclick="DocGen.copiarElemento(${i})">Copiar parecer para o SIPAC</button>
+        <b>${Utils.esc(r.nome)}</b>
+      </div>
+      <div class="pp">${car.gerarHtmlParecer(r)}</div>
+    `).join(`<div style="page-break-after:always;height:1px;background:#bbb;margin:24px 0"></div>`);
+
+    $("xb").innerHTML = `
+      <button class="sec" onclick="DocGen.baixarPareceresHtml()">Baixar HTML${sel.length > 1 ? " (.zip)" : ""}</button>
+      <button class="sec" onclick="DocGen.registrarEmitido('parecer')">Registrar como emitidos</button>`;
+    $("xs").textContent = "";
+    $("parecer").classList.add("open");
+  },
+
+  portariasAtuais: [],
+
+  _renderPortariaHtml(dados) {
+    const st = `style="font-family:'Times New Roman',Times,serif;font-size:12pt"`;
+    const tb = `style="width:100%;border-collapse:collapse;table-layout:auto;font-family:'Times New Roman',Times,serif;font-size:12pt"`;
+    const td = `style="border:1px solid #000;padding:4px 6px;font-family:'Times New Roman',Times,serif;font-size:12pt"`;
+    const arts = dados.grupos.map(g => `
+      <p ${st}>Art. ${g.n}º <b>CONCEDER</b>${Utils.esc(g.art)}</p>
+      ${g.linhas ? `<table class="b" ${tb}>
+        <tr>${dados.cab.map(h => `<td ${td}><b>${h}</b></td>`).join("")}</tr>
+        ${g.linhas.map(l => `<tr>${l.map(x => `<td ${td}>${Utils.esc(x)}</td>`).join("")}</tr>`).join("")}
+      </table>` : ""}
+    `).join("");
+
+    return `<div ${st}>
+      <p class="c" ${st}><b>${Utils.esc(dados.titulo)}</b></p>
+      <p ${st}>${Utils.esc(dados.intro)}</p>
+      <p ${st}><b>RESOLVE:</b></p>
+      ${arts}
+      <p ${st}>Art. ${dados.nf}º Esta Portaria entra em vigor na data de sua publicação.</p><br>
+      <p class="c" ${st}><b>${Utils.esc(dados.nome)}</b><br>${Utils.esc(dados.cargo)}</p>
+    </div>`;
+  },
+
+  _abrirModalPortarias(listaDados) {
+    this.portariasAtuais = listaDados;
+    const multi = listaDados.length > 1;
+    $("paper").innerHTML = listaDados.map((dados, idx) => `
+      <div class="nopr" style="margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button onclick="DocGen.copiarPortaria(${idx})">Copiar portaria ${multi ? `#${idx + 1} ` : ""}(Word)</button>
+        <button class="sec" onclick="DocGen.baixarDocxUnica(${idx})">Baixar .docx</button>
+        <b>Portaria nº ${Utils.esc(dados.num)} — ${Utils.esc(dados.servidor ? dados.servidor.nome : TitUI.qv("nome"))}</b>
+      </div>
+      <div class="port-doc">${this._renderPortariaHtml(dados)}</div>
+    `).join(`<div style="page-break-after:always;height:1px;background:#bbb;margin:24px 0"></div>`);
+
+    $("xb").innerHTML = `
+      <button class="sec" onclick="DocGen.baixarDocx()">Baixar ${multi ? "todas (.zip com .docx individuais)" : "portaria (.docx)"}</button>
+      <button class="sec" onclick="DocGen.registrarEmitido('portaria')">Registrar ${multi ? "portarias emitidas" : "portaria emitida"} (+1 nº)</button>`;
+    $("parecer").classList.add("open");
+  },
+
+  gerarPortariaLinha(k) {
+    const r = State.getAtivo().servidores[k];
+    if (!r || !r.c || !r.c.to) return;
+    $("xs").textContent = !String(r.proc || "").trim() ? "Aviso: servidor sem nº de processo preenchido." : "";
+    const dados = Carreiras[State.carreira].dadosPortariaIndividual(r, $("p_num").value);
+    this._abrirModalPortarias([dados]);
+  },
+
+  gerarPortariasIndividuais() {
+    const sel = ProgUI.selecionados();
+    if (!sel.length) {
+      $("msgBase").textContent = "Selecione ao menos um servidor na tabela ou clique em 'Portaria' na linha.";
+      return;
+    }
+    const semProc = sel.filter(r => !String(r.proc || "").trim()).length;
+    $("xs").textContent = semProc ? `Aviso: ${semProc} servidor(es) selecionado(s) está(ão) sem nº de processo.` : "";
+
+    const baseRaw = String($("p_num").value || "").trim();
+    const baseNum = parseInt(baseRaw, 10);
+    const padLen = baseRaw.length;
+    const car = Carreiras[State.carreira];
+
+    const lista = sel.map((r, idx) => {
+      const numStr = !isNaN(baseNum) ? String(baseNum + idx).padStart(padLen, "0") : baseRaw;
+      return car.dadosPortariaIndividual(r, numStr);
+    });
+    this._abrirModalPortarias(lista);
+  },
+
+  gerarPortaria() {
+    if (State.subAba === "tit") {
+      $("xs").textContent = "";
+      this._abrirModalPortarias([TitUI.dadosPortaria()]);
+    } else {
+      this.gerarPortariasIndividuais();
+    }
+  },
+
+  async copiarElemento(idx) {
+    const el = document.querySelectorAll("#paper .pp")[idx];
+    await this._copyRich(el, "Parecer copiado. Cole no editor do SIPAC.");
+  },
+
+  async copiarPortaria(idx = 0) {
+    const el = document.querySelectorAll("#paper .port-doc")[idx] || $("paper");
+    await this._copyRich(el, "Portaria copiada. Cole no Word ou LibreOffice.");
+  },
+
+  async _copyRich(el, okMsg) {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([el.innerHTML], { type: "text/html" }),
+          "text/plain": new Blob([el.innerText], { type: "text/plain" })
+        })
+      ]);
+      $("xs").textContent = okMsg;
+    } catch (_) {
+      const sel = getSelection(), rg = document.createRange();
+      rg.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(rg);
+      document.execCommand("copy");
+      $("xs").textContent = okMsg;
+    }
+  },
+
+  salvarBlob(filename, data, mime = "text/html;charset=utf-8") {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  },
+
+  async baixarPareceresHtml() {
+    const sel = ProgUI.selecionados();
+    const car = Carreiras[State.carreira];
+    const wrap = r => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Parecer ${Utils.esc(r.nome)}</title></head><body>${car.gerarHtmlParecer(r)}</body></html>`;
+    if (sel.length === 1) {
+      this.salvarBlob(`Parecer_${Utils.safeFileName(sel[0].nome, sel[0].siape)}.html`, wrap(sel[0]));
+    } else {
+      const z = new JSZip();
+      sel.forEach(r => z.file(`Parecer_${Utils.safeFileName(r.nome, r.siape)}.html`, wrap(r)));
+      this.salvarBlob("Pareceres.zip", await z.generateAsync({ type: "blob" }), "application/zip");
+    }
+    $("xs").textContent = "Arquivo(s) salvo(s).";
+  },
+
+  baixarParecerUnicoHtml() {
+    const tag = State.carreira === "doc" ? "RT" : "IQ";
+    const nome = TitUI.qv("nome"), siape = TitUI.qv("siape");
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"></head><body>${TitUI.htmlParecer()}</body></html>`;
+    this.salvarBlob(`Parecer_${tag}_${Utils.safeFileName(nome, siape)}.html`, html);
+    $("xs").textContent = "Arquivo salvo.";
+  },
+
+  async _criarBlobDocx(dados) {
+    const xe = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const wr = (t, b, sz) => `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${b ? "<w:b/>" : ""}<w:sz w:val="${sz || 24}"/><w:szCs w:val="${sz || 24}"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
+    const wp = (runs, al) => `<w:p><w:pPr><w:spacing w:after="160"/><w:jc w:val="${al || "both"}"/></w:pPr>${runs}</w:p>`;
+    const wc = (t, b) => `<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="center"/></w:pPr>${wr(t, b, 24)}</w:p></w:tc>`;
+    const wt = rows => `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`).join("")}</w:tblBorders><w:tblLayout w:type="autofit"/></w:tblPr>${rows.map((r, i) => `<w:tr>${r.map(t => wc(t, i === 0)).join("")}</w:tr>`).join("")}</w:tbl>`;
+
+    const body = wp(wr(dados.titulo, 1), "center")
+      + wp(wr(dados.intro))
+      + wp(wr("RESOLVE:", 1), "left")
+      + dados.grupos.map(g => wp(wr(`Art. ${g.n}º `) + wr("CONCEDER", 1) + wr(g.art)) + (g.linhas ? wt([dados.cab, ...g.linhas]) + wp("") : wp(""))).join("")
+      + wp(wr(`Art. ${dados.nf}º Esta Portaria entra em vigor na data de sua publicação.`))
+      + wp("") + wp(wr(dados.nome, 1), "center") + wp(wr(dados.cargo), "center");
+
+    const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+
+    const z = new JSZip();
+    z.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+    z.file("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+    z.file("word/document.xml", docXml);
+
+    const nomeServ = dados.servidor ? dados.servidor.nome : TitUI.qv("nome");
+    const fileName = `Portaria Progesp ${dados.num || "xxxx"} - ${dados.tipoNome} - ${Utils.titleCase(nomeServ)}`.replace(/[\\/:*?"<>|]/g, "") + ".docx";
+    const blob = await z.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    return { fileName, blob };
+  },
+
+  async baixarDocxUnica(idx) {
+    const dados = this.portariasAtuais[idx];
+    if (!dados) return;
+    const { fileName, blob } = await this._criarBlobDocx(dados);
+    this.salvarBlob(fileName, blob, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    $("xs").textContent = `Arquivo ${fileName} salvo.`;
+  },
+
+  async baixarDocx() {
+    const lista = this.portariasAtuais.length ? this.portariasAtuais : [TitUI.dadosPortaria()];
+    if (lista.length === 1) {
+      await this.baixarDocxUnica(0);
+      return;
+    }
+    const zip = new JSZip();
+    for (const dados of lista) {
+      const { fileName, blob } = await this._criarBlobDocx(dados);
+      zip.file(fileName, blob);
+    }
+    const zipBlob = await zip.generateAsync({ type: "blob" });
+    this.salvarBlob("Portarias_Individuais.zip", zipBlob, "application/zip");
+    $("xs").textContent = `${lista.length} portarias individuais salvas em Portarias_Individuais.zip.`;
+  },
+
+  _registrarPortariasEmitidos() {
+    const hoje = Utils.hojeIso(), lista = this.portariasAtuais;
+    lista.forEach(d => { const reg = State.emitidos.find(x => x.k === d.regKey); if (reg) { reg.portaria = hoje; reg.nport = d.num; } });
+    const last = parseInt(String(lista[lista.length - 1].num || ""), 10);
+    if (!isNaN(last)) { const padLen = String($("p_num").value || "").trim().length; $("p_num").value = String(last + 1).padStart(padLen, "0"); }
+    State.saveEmitidos();
+    $("xs").textContent = `${lista.length} portaria(s) registrada(s) em emitidos. Próximo nº atualizado para ${$("p_num").value}.`;
+    lista.forEach(d => delete d.regKey);
+    App.render();
+  },
+
+  registrarEmitido(tipo) {
+    if (State.subAba === "rsc") return RscUI.registrar(tipo);
+    if (tipo === "portaria" && this.portariasAtuais.some(d => d.regKey)) return this._registrarPortariasEmitidos();
+    const hoje = Utils.hojeIso();
+    if (State.subAba === "tit") {
+      const mod = State.carreira === "doc" ? "rt" : "iq";
+      const novoReg = $("q_novo").checked;
+      const kb = `${mod.toUpperCase()}|${TitUI.qv("siape")}|`;
+      let reg = State.emitidos.find(x => x.k === (novoReg ? TitUI.registroAtualKey : kb + TitUI.qv("vig")));
+
+      if (!reg) {
+        reg = { k: novoReg ? kb + Date.now() : kb + TitUI.qv("vig"), car: mod, siape: TitUI.qv("siape"), nome: TitUI.qv("nome") };
+        State.emitidos.push(reg);
+      }
+      if (novoReg) TitUI.registroAtualKey = reg.k;
+
+      const niv = TitUI.nivelDocTexto();
+      Object.assign(reg,
+        mod === "iq" ? { de: TitUI.qv("curso"), para: TitUI.qv("pct") + "%" } : { de: `${niv} - ${TitUI.qv("de")}`, para: `${niv} - ${TitUI.qv("para")}` },
+        { vig: Utils.fmtIsoBr(TitUI.qv("vig")), proc: TitUI.qv("proc") }
+      );
+      reg.snap = Snap.tit();
+      if (tipo === "parecer") reg.parecer = hoje;
+      else {
+        reg.portaria = hoje;
+        reg.nport = $("p_num").value;
+        const curNum = parseInt(String($("p_num").value || ""), 10);
+        if (!isNaN(curNum)) {
+          const padLen = String($("p_num").value || "").trim().length;
+          $("p_num").value = String(curNum + 1).padStart(padLen, "0");
+        }
+      }
+
+      State.saveEmitidos();
+      $("xs").textContent = tipo === "portaria"
+        ? `Portaria registrada em emitidos. Próximo nº atualizado para ${$("p_num").value}.`
+        : "Registro salvo na lista de emitidos.";
+    } else if (tipo === "portaria" && this.portariasAtuais.length) {
+      const prefix = State.carreira === "tae" ? "T" : "D";
+      this.portariasAtuais.forEach(dados => {
+        const r = dados.servidor;
+        if (!r) return;
+        const k = `${prefix}|${r.siape}|${r.c.to}`;
+        let reg = State.emitidos.find(x => x.k === k);
+        if (!reg) {
+          reg = { k, car: State.carreira, siape: r.siape, nome: r.nome };
+          State.emitidos.push(reg);
+        }
+        Object.assign(reg, {
+          de: r.c.deLabel,
+          para: r.c.paraLabel,
+          vig: Utils.fmtDate(r.c.end),
+          proc: r.proc || reg.proc || "",
+          portaria: hoje,
+          nport: dados.num
+        });
+        reg.snap = Snap.prog(r);
+      });
+      const lastNum = parseInt(String(this.portariasAtuais[this.portariasAtuais.length - 1].num || ""), 10);
+      if (!isNaN(lastNum)) {
+        const padLen = String($("p_num").value || "").trim().length;
+        $("p_num").value = String(lastNum + 1).padStart(padLen, "0");
+      }
+      State.saveEmitidos();
+      $("xs").textContent = `${this.portariasAtuais.length} portaria(s) registrada(s) em emitidos. Próximo nº atualizado para ${$("p_num").value}.`;
+      App.render();
+    } else {
+      const sel = ProgUI.selecionados();
+      const prefix = State.carreira === "tae" ? "T" : "D";
+      sel.forEach(r => {
+        const k = `${prefix}|${r.siape}|${r.c.to}`;
+        let reg = State.emitidos.find(x => x.k === k);
+        if (!reg) {
+          reg = { k, car: State.carreira, siape: r.siape, nome: r.nome };
+          State.emitidos.push(reg);
+        }
+        Object.assign(reg, { de: r.c.deLabel, para: r.c.paraLabel, vig: Utils.fmtDate(r.c.end), proc: r.proc || reg.proc || "" });
+        reg.snap = Snap.prog(r);
+        if (tipo === "parecer") {
+          reg.parecer = hoje;
+          r.sel = false;
+        } else {
+          reg.portaria = hoje;
+          reg.nport = $("p_num").value;
+        }
+      });
+      State.saveBases();
+      State.saveEmitidos();
+      $("xs").textContent = `${sel.length} registro(s) salvo(s) na lista de emitidos.`;
+      App.render();
+    }
+  }
+};
+
+/* ==========================================================================
+   8. FOTO DOS DADOS DA PORTARIA E PAINEL CONSOLIDADO DE PRAZOS E EMITIDOS
+   ========================================================================== */
+const Snap = {
+  prog(r) {
+    const c = r.c || {};
+    return { t: State.carreira, nome: r.nome, siape: r.siape, cargo: r.cargo, pos: r.pos,
+      c: { promo: !!c.promo, p: c.p, to: c.to, end: c.end instanceof Date ? c.end.toISOString() : c.end, deLabel: c.deLabel, paraLabel: c.paraLabel } };
+  },
+  tit() {
+    const o = { t: State.carreira === "doc" ? "rt" : "iq" };
+    ["nome", "siape", "cargo", "curso", "pct", "vig", "classe", "nivel", "de", "para"].forEach(k => { o[k] = TitUI.qv(k); });
+    return o;
+  },
+  rsc() {
+    const o = { t: "rsc", niv: RscUI.calc().niv };
+    ["nome", "siape", "cargo", "crsc", "dvig", "proc", "tit"].forEach(k => { o[k] = RscUI.v(k); });
+    return o;
+  },
+  dados(reg, num) {
+    const s = reg.snap, proc = reg.proc || "";
+    if (s && s.t === "rsc") return RscUI.dadosPortaria({ ...s, proc }, num);
+    if (s && (s.t === "iq" || s.t === "rt")) return TitUI.dadosPortaria({ ...s, proc, mod: s.t }, num);
+    if (s && (s.t === "doc" || s.t === "tae")) {
+      const r = { nome: s.nome, siape: s.siape, cargo: s.cargo, pos: s.pos, proc, c: { ...s.c, end: new Date(s.c.end) } };
+      return Carreiras[s.t].dadosPortariaIndividual(r, num);
+    }
+    if (reg.car === "doc" || reg.car === "tae") {
+      const car = Carreiras[reg.car], alvo = String(reg.k || "").split("|")[2];
+      const r = State.bases[reg.car].servidores.find(x => String(x.siape).trim() === String(reg.siape).trim());
+      const c = r && car.calcular(r);
+      if (c && !c.err && String(c.to) === alvo) return car.dadosPortariaIndividual({ ...r, proc, c }, num);
+    }
+    return null;
+  }
+};
+
+const Painel = {
+  carLabel: c => ({ tae: "TAE", doc: "Docente", iq: "IQ (TAE)", rt: "RT (Docente)", rsc: "RSC (TAE)" }[c] || c),
+
+  calcularTodosPrazos() {
+    const ref = Utils.parseDate($("refDate").value) || new Date();
+    const out = [];
+    ["doc", "tae"].forEach(carId => {
+      const car = Carreiras[carId];
+      State.bases[carId].servidores.forEach(r => {
+        const c = car.calcular(r);
+        if (!c || c.err || c.fim) return;
+        out.push({ carId, r, c, dias: Math.ceil((c.end - ref) / 86400000) });
+      });
+    });
+    return out.sort((a, b) => a.dias - b.dias);
+  },
+
+  abrir() {
+    const prazos = this.calcularTodosPrazos();
+    const tile = (t, n) => `<div class="card" style="margin:0;min-width:130px"><div class="note">${t}</div><b style="font-size:22px">${n}</b></div>`;
+
+    const docSub = prazos.filter(x => x.carId === "doc");
+    const taeSub = prazos.filter(x => x.carId === "tae");
+    const resumoHtml = `<div class="row" style="margin-bottom:12px">
+      ${tile("Total realizados", State.emitidos.length)}
+      ${tile("Sem portaria emitida", State.emitidos.filter(e => e.parecer && !e.portaria).length)}
+      ${tile("Docentes aptos", docSub.filter(x => x.c.apto).length)}
+      ${tile("TAEs aptos", taeSub.filter(x => x.c.apto).length)}
+    </div>`;
+
+    const fmtIso = d => d ? Utils.fmtDate(Utils.parseDate(d)) : "—";
+    const visiveis = State.emitidos.map((e, i) => ({ e, i })).filter(({ e }) => !this.filtroSemPort || (e.parecer && !e.portaria));
+    const tabEmitidos = `<div class="card wrap"><b>Registros Realizados (Pareceres e Portarias Emitidos)</b> <span class="note">${State.emitidos.length} registro(s) salvos neste navegador</span>
+      <div class="row" style="margin:8px 0">
+        <label><input type="checkbox" ${this.filtroSemPort ? "checked" : ""} onchange="Painel.setFiltroSemPort(this.checked)"> Somente com parecer emitido e sem portaria</label>
+        <button onclick="Painel.gerarPortarias()">Gerar portaria(s) dos selecionados</button>
+        <span class="note">${this.selEm.size} selecionado(s). A numeração segue a partir do nº da portaria atual.</span>
+      </div>
+      <table class="t">
+        <thead><tr><th><input type="checkbox" title="Marcar todos os exibidos" onchange="Painel.toggleTodosEm(this.checked)"></th><th>Carreira</th><th>SIAPE</th><th>Nome</th><th>De → Para</th><th>Vigência</th><th>Parecer</th><th>Portaria</th><th>Processo</th><th></th></tr></thead>
+        <tbody>${visiveis.map(({ e, i }) => `<tr>
+          <td><input type="checkbox" ${this.selEm.has(e.k) ? "checked" : ""} onchange="Painel.toggleEm(${i}, this.checked)"></td>
+          <td>${this.carLabel(e.car)}</td>
+          <td>${Utils.esc(e.siape)}</td>
+          <td>${Utils.esc(e.nome)}</td>
+          <td>${Utils.esc(e.de)} → ${Utils.esc(e.para)}</td>
+          <td>${Utils.esc(e.vig)}</td>
+          <td>${fmtIso(e.parecer)}</td>
+          <td>${e.portaria ? Utils.esc((e.nport || "") + " (" + fmtIso(e.portaria) + ")") : "—"}</td>
+          <td><input size="20" value="${Utils.esc(e.proc || "")}" placeholder="23205.000000/0000-00" onchange="Painel.setProc(${i}, this.value)"></td>
+          <td><button class="sec" onclick="Painel.gerarPortarias([State.emitidos[${i}].k])">Portaria</button> <button class="sec" onclick="Painel.removerEmitido(${i})">Remover</button></td>
+        </tr>`).join("") || `<tr><td colspan="10" class="note">Nenhum documento realizado ainda.</td></tr>`}</tbody>
+      </table>
+    </div>`;
+
+    $("pnlBody").innerHTML = resumoHtml + tabEmitidos;
+    $("pst").textContent = "";
+    $("pnl").classList.add("open");
+  },
+
+  filtroSemPort: false,
+  selEm: new Set(),
+
+  setFiltroSemPort(v) { this.filtroSemPort = v; this.abrir(); },
+  toggleEm(i, on) { const e = State.emitidos[i]; if (!e) return; on ? this.selEm.add(e.k) : this.selEm.delete(e.k); this.abrir(); },
+  toggleTodosEm(on) {
+    State.emitidos.forEach(e => {
+      if (this.filtroSemPort && (!e.parecer || e.portaria)) return;
+      on ? this.selEm.add(e.k) : this.selEm.delete(e.k);
+    });
+    this.abrir();
+  },
+  setProc(i, v) { const e = State.emitidos[i]; if (e) { e.proc = String(v).trim(); State.saveEmitidos(); } },
+
+  gerarPortarias(keys) {
+    const ks = keys || [...this.selEm];
+    const regs = State.emitidos.filter(e => ks.includes(e.k));
+    if (!regs.length) { $("pst").textContent = "Marque ao menos um registro na lista."; return; }
+    const baseRaw = String($("p_num").value || "").trim(), baseNum = parseInt(baseRaw, 10), padLen = baseRaw.length;
+    const lista = [], falhas = [];
+    regs.forEach(reg => {
+      const num = !isNaN(baseNum) ? String(baseNum + lista.length).padStart(padLen, "0") : baseRaw;
+      const d = Snap.dados(reg, num);
+      if (d) { d.regKey = reg.k; lista.push(d); } else falhas.push(reg.nome);
+    });
+    if (!lista.length) { $("pst").textContent = `Sem dados guardados para gerar a portaria de: ${falhas.join(", ")}. Registre o parecer novamente (ou carregue a base com o servidor).`; return; }
+    const semProc = regs.filter(r => !String(r.proc || "").trim()).length;
+    $("pnl").classList.remove("open");
+    DocGen._abrirModalPortarias(lista);
+    $("xs").textContent = [semProc ? `Aviso: ${semProc} registro(s) sem nº de processo.` : "", falhas.length ? `Sem dados para: ${falhas.join(", ")}.` : ""].filter(Boolean).join(" ");
+  },
+
+  removerEmitido(i) {
+    this.selEm.delete((State.emitidos[i] || {}).k);
+    State.emitidos.splice(i, 1);
+    State.saveEmitidos();
+    this.abrir();
+    App.render();
+  },
+
+  _csv(headers, rows) {
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    return "\ufeff" + [headers, ...rows].map(r => r.map(q).join(";")).join("\r\n");
+  },
+
+  expPrazos() {
+    const csv = this._csv(
+      ["Carreira", "SIAPE", "Nome", "De", "Para", "Vigência", "Dias", "Situação"],
+      this.calcularTodosPrazos().map(x => [this.carLabel(x.carId), x.r.siape, x.r.nome, x.c.deLabel, x.c.paraLabel, Utils.fmtDate(x.c.end), x.dias, x.c.status])
+    );
+    DocGen.salvarBlob("prazos_carreira.csv", csv, "text/csv;charset=utf-8");
+  },
+
+  expEmitidos() {
+    const csv = this._csv(
+      ["Carreira", "SIAPE", "Nome", "De", "Para", "Vigência", "Parecer", "Portaria nº", "Data portaria", "Processo"],
+      State.emitidos.map(e => [this.carLabel(e.car), e.siape, e.nome, e.de, e.para, e.vig, e.parecer ? Utils.fmtDate(Utils.parseDate(e.parecer)) : "", e.nport || "", e.portaria ? Utils.fmtDate(Utils.parseDate(e.portaria)) : "", e.proc || ""])
+    );
+    DocGen.salvarBlob("emitidos_carreira.csv", csv, "text/csv;charset=utf-8");
+  },
+
+  backup() {
+    DocGen.salvarBlob("backup_emitidos.json", JSON.stringify({ emitidos: State.emitidos, exercicioOverrides: State.exercicioOverrides }, null, 2), "application/json");
+  }
+};
+
+/* ==========================================================================
+   9. MÓDULO RSC-PCCTAE (TAE)
+   ========================================================================== */
+const RscUI = {
+  T: { "Ensino Médio": ["III", "Graduação", 25], "Graduação": ["IV", "Especialização", 30], "Especialização": ["V", "Mestrado", 52], "Mestrado": ["VI", "Doutorado", 75] },
+  v: id => $("r_" + id).value.trim(),
+  iso: s => { const m = String(s).match(/(\d{2})[\/.-](\d{2})[\/.-](\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; },
+  carregarScript: src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("Não foi possível carregar " + src)); document.head.appendChild(s); }),
+
+  buscar() {
+    const q = Utils.norm($("r_busca").value).trim(), box = $("r_res");
+    box.innerHTML = "";
+    if (!q) return;
+    const lista = State.bases.tae.servidores;
+    if (!lista.length) { box.innerHTML = `<div class="note">Carregue acima o relatório de TAEs.</div>`; return; }
+    const isNum = /^\d+$/.test(q);
+    const m = lista.filter(x => isNum ? String(x.siape).includes(q) : Utils.norm(x.nome).includes(q));
+    if (isNum && m.length === 1 && String(m[0].siape).trim() === q) { this.selecionar(q); return; }
+    box.innerHTML = m.slice(0, 8).map(x => `<div class="ac-item" onclick="RscUI.selecionar('${Utils.esc(x.siape)}')"><b>${Utils.esc(x.nome)}</b> — SIAPE ${Utils.esc(x.siape)} — ${Utils.esc(x.cargo)}</div>`).join("") || `<div class="note">Nenhum servidor encontrado.</div>`;
+  },
+
+  selecionar(siape) {
+    const x = State.bases.tae.servidores.find(r => String(r.siape).trim() === String(siape).trim());
+    if (!x) return false;
+    const exInfo = State.getDataExercicio(x, "tae");
+    const d = Utils.parseDate(exInfo.data || x.adm);
+    $("r_nome").value = x.nome; $("r_siape").value = x.siape;
+    $("r_cargo").value = Utils.titleCase(Utils.fixCargo(x.cargo));
+    $("r_lot").value = String(x.unid || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+    $("r_dexp").value = d ? Utils.fmtDate(d) : String(exInfo.data || x.adm || "");
+    const t = Utils.norm(x.tit);
+    const tit = /DOUTOR/.test(t) ? "Doutorado" : /MESTR/.test(t) ? "Mestrado" : /ESPECIAL/.test(t) ? "Especialização" : /GRADUA/.test(t) ? "Graduação" : "Ensino Médio";
+    if (this.T[tit]) { $("r_tit").value = tit; $("r_niv").value = this.T[tit][0]; }
+    $("r_est").value = d && (new Date() - d) / 31557600000 < 3 ? "sim" : "nao";
+    $("r_msg").textContent = tit === "Doutorado" ? "Servidor consta com Doutorado: não há nível de RSC seguinte." : `Titulação lida do relatório: ${tit} (confira). Estágio probatório estimado pela data de exercício (3 anos).`;
+    $("r_res").innerHTML = ""; $("r_busca").value = "";
+    return true;
+  },
+
+  aplicarTit() { const t = this.T[this.v("tit")]; if (t) $("r_niv").value = t[0]; },
+
+  async lerPdf(file) {
+    if (!file) return;
+    const msg = $("r_msg");
+    msg.textContent = "Lendo PDF...";
+    try {
+      if (!window.pdfjsLib) throw new Error("pdf.js não carregou (verifique a internet).");
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      let t = "";
+      for (let i = 1; i <= pdf.numPages; i++) t += (await (await pdf.getPage(i)).getTextContent()).items.map(x => x.str).join(" ") + "\n";
+      if (t.replace(/\s/g, "").length < 40) {
+        msg.textContent = "PDF escaneado: executando OCR (pode demorar)...";
+        await this.carregarScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
+        t = "";
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const pg = await pdf.getPage(i), vp = pg.getViewport({ scale: 2.5 }), cv = document.createElement("canvas");
+          cv.width = vp.width; cv.height = vp.height;
+          await pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+          t += (await Tesseract.recognize(cv, "por")).data.text + "\n";
+        }
+      }
+      t = t.replace(/[ \t]+/g, " ");
+      const g = re => (t.match(re) || [])[1] || "";
+      const dt = "(\\d{2}[\\/.-]\\d{2}[\\/.-]\\d{4})";
+      const d = {
+        proc: (t.match(/23205[\s.]*\d{6}[\/\s]*\d{4}[-.\s]*\d{2}/) || [""])[0],
+        siape: g(/SIAPE[\s:]*(\d{6,8})/i),
+        nome: g(/Servidor\(a\)[\s:]*([A-ZÁÉÍÓÚÂÊÔÃÕÇ ]{4,60}?)\s*(?:Matrícula|SIAPE|Cargo|Lotação|Data|\n)/),
+        pts: g(/Pontuação\s+obtida[\s:]*([0-9]+(?:[.,][0-9]+)?)/i).replace(",", "."),
+        niv: g(/(?:Nível\s+de\s+RSC\s+requerido|Nível\s+concedido)[\s:]*(?:RSC\s*[-–]?\s*PCCTAE)?\s*[-–]?\s*(VI|IV|V|III|II|I)\b/i).toUpperCase(),
+        dcrsc: this.iso(g(new RegExp("(?:Data\\s+de\\s+início\\s+do\\s+exercício\\s+no\\s+cargo\\s+atual|Início\\s+no\\s+cargo|Exercício\\s+no\\s+cargo)[\\s:]*" + dt, "i"))),
+        dvig: this.iso(g(new RegExp("(?:Data\\s+do\\s+Parecer|Data\\s+do\\s+requerimento|Vigência\\s+da\\s+Concessão)[\\s,:-]*" + dt, "i")))
+      };
+      const set = (id, val) => { if (val) $("r_" + id).value = val; };
+      if (!(d.siape && this.selecionar(d.siape))) { set("nome", d.nome); set("siape", d.siape); }
+      set("pts", d.pts); set("niv", d.niv); set("dcrsc", d.dcrsc); set("dvig", d.dvig);
+      if (d.proc) { $("r_proc").value = d.proc; Utils.maskProc($("r_proc")); }
+      const falt = [["proc", "nº do processo"], ["siape", "SIAPE"], ["pts", "pontuação"], ["niv", "nível RSC"], ["dvig", "data do parecer (vigência)"], ["dcrsc", "data de exercício do parecer"]].filter(([k]) => !d[k]).map(a => a[1]);
+      msg.textContent = "PDF lido." + (falt.length ? " Não encontrei: " + falt.join(", ") + " — preencha manualmente." : " Confira os dados.");
+    } catch (e) { msg.textContent = "Não foi possível ler o PDF: " + e.message + " Preencha manualmente."; }
+    this.render();
+  },
+
+  calc() {
+    const t = this.T[this.v("tit")], niv = this.v("niv"), imp = [];
+    if (!t) imp.push("Titulação atual sem RSC subsequente.");
+    else if (niv && niv !== t[0]) imp.push(`Nível solicitado (RSC-PCCTAE-${niv}) difere do correspondente à titulação atual (RSC-PCCTAE-${t[0]}).`);
+    if (this.v("est") === "sim") imp.push("Servidor em estágio probatório (impedimento legal).");
+    let div = false, em = false, obs = "";
+    const a = Utils.parseDate(this.v("dexp")), b = Utils.parseDate(this.v("dcrsc"));
+    if (a && b && a.getTime() !== b.getTime()) {
+      div = true; em = $("r_em").checked;
+      const txt = `data de exercício no cadastro (${Utils.fmtDate(a)}) difere da informada no parecer da CRSC (${Utils.fmtDate(b)})`;
+      if (em) obs = `Divergência (${txt}) tratada como erro material sanável e retificada de ofício.`;
+      else imp.push("Divergência: " + txt + ".");
+    }
+    $("r_emBox").hidden = !div;
+    const soDiv = imp.length === 1 && div && !em;
+    return { t, niv: niv || (t ? t[0] : ""), imp, obs, res: !imp.length ? "Favorável" : soDiv ? "Devolver à CRSC" : "Não Favorável" };
+  },
+
+  render() {
+    $("r_base").textContent = `${State.bases.tae.servidores.length} servidor(es) na base TAE`;
+    const c = this.calc();
+    const falt = [["nome", "servidor"], ["proc", "nº do processo"], ["dvig", "vigência"]].filter(([k]) => !this.v(k)).map(a => a[1]);
+    $("r_alert").innerHTML = [...c.imp.map(x => Utils.esc(x)), ...(falt.length ? ["Campos pendentes: " + falt.join(", ")] : [])].join("<br>");
+    $("r_bpt").disabled = c.res !== "Favorável";
+    $("r_prev").innerHTML = this.htmlParecer(c);
+  },
+
+  htmlParecer(c = this.calc()) {
+    const p = (t, b) => `<p style='font-family:Arial,sans-serif;font-size:12pt;margin:0 0 6pt'>${b ? "<b>" + t + "</b>" : t}</p>`;
+    const v = id => Utils.esc(this.v(id)), t = c.t, nivel = "RSC-PCCTAE-" + c.niv;
+    const ck = (r, l) => `[${c.res === r ? " X " : "&nbsp;&nbsp;"}] ${l}`;
+    const obs = [c.obs, ...(c.res === "Favorável" ? [] : c.imp)].filter(Boolean).map(x => p("- " + Utils.esc(x))).join("");
+
+    return p("Parecer sobre Requerimento de Reconhecimento de Saberes e Competências - " + v("proc")) + "<br>"
+      + p("1. Identificação:", 1)
+      + p("Servidor: " + v("nome"))
+      + p("Matrícula Siape: " + v("siape"))
+      + p("Cargo: " + v("cargo"))
+      + p("Lotação: " + v("lot"))
+      + p("Data de Exercício: " + v("dexp")) + "<br>"
+      + p("2. Análise do processo:", 1)
+      + p("Comissão: " + v("crsc"))
+      + p("Pontuação obtida: " + v("pts"))
+      + p("Titulação atual: " + v("tit") + (t ? ` — o ${nivel} equivale ao nível de ${t[1]} (${t[2]}%)` : "")) + "<br>"
+      + p("3. Parecer SEACAR:", 1)
+      + p("Parecer: " + ck("Favorável", "Favorável") + "&nbsp;&nbsp;&nbsp;" + ck("Não Favorável", "Não Favorável") + "&nbsp;&nbsp;&nbsp;" + ck("Devolver à CRSC", "Devolução à CRSC"))
+      + p("À concessão de: " + nivel)
+      + p("Vigência da Concessão a partir de: " + Utils.fmtIsoBr(this.v("dvig"))) + "<br>"
+      + p("Observações:", 1) + obs;
+  },
+
+  validar() {
+    if (this.v("nome")) return true;
+    $("r_msg").textContent = "Informe ou busque um servidor antes de gerar.";
+    return false;
+  },
+
+  gerarParecer() {
+    if (!this.validar()) return;
+    $("paper").innerHTML = `<div class="nopr" style="margin-bottom:8px"><button onclick="DocGen.copiarElemento(0)">Copiar parecer para o SIPAC</button> <b>${Utils.esc(this.v("nome"))}</b></div><div class="pp">${this.htmlParecer()}</div>`;
+    $("xb").innerHTML = `<button class="sec" onclick="RscUI.baixarHtml()">Baixar HTML</button><button class="sec" onclick="DocGen.registrarEmitido('parecer')">Registrar como emitido</button>`;
+    $("xs").textContent = "";
+    $("parecer").classList.add("open");
+  },
+
+  baixarHtml() {
+    DocGen.salvarBlob(`Parecer_RSC_${Utils.safeFileName(this.v("nome"), this.v("siape"))}.html`, `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"></head><body>${this.htmlParecer()}</body></html>`);
+    $("xs").textContent = "Arquivo salvo.";
+  },
+
+  dadosPortaria(vals, numOverride) {
+    const q = vals ? (k => String(vals[k] ?? "")) : (k => this.v(k));
+    const dt = Utils.parseDate($("p_data").value) || new Date();
+    const num = String(numOverride ?? $("p_num").value);
+    const niv = vals ? vals.niv : this.calc().niv;
+    const crsc = q("crsc") || "Comissão de Reconhecimento de Saberes e Competências (CRSC)";
+    const nomeServ = Utils.titleCase(q("nome"));
+    const siape = q("siape");
+    const cargo = q("cargo");
+    const proc = q("proc");
+    const vig = Utils.fmtIsoBr(q("dvig"));
+    const nivel = "RSC-PCCTAE-" + niv;
+
+    return {
+      num,
+      nome: $("p_nome").value,
+      cargo: $("p_cargo").value,
+      nf: 2,
+      textoCorrido: true,
+      tipoNome: "Reconhecimento de Saberes e Competências",
+      servidor: { nome: q("nome"), siape },
+      titulo: `PORTARIA PROGESP/UFFS Nº ${num}, DE ${String(dt.getDate()).padStart(2, "0")} DE ${Utils.MESES[dt.getMonth()]} DE ${dt.getFullYear()}`,
+      intro: `${App.preambuloProReitor()}, no uso de suas atribuições legais e regimentais, com fundamento na Lei nº 11.091, de 12 de janeiro de 2005, no Decreto nº 13.048, de 3 de julho de 2026, na Portaria nº 4725/GR/UFFS/2026 e na Portaria nº 4731/GR/UFFS/2026, e considerando a decisão da ${crsc}, constante no Processo SIPAC nº ${proc},`,
+      grupos: [{
+        n: 1,
+        art: ` o Reconhecimento de Saberes e Competências (${nivel}) ao(à) servidor(a) ${nomeServ}, ocupante do cargo de ${cargo}, Matrícula SIAPE nº ${siape}, considerando o parecer favorável da ${crsc} constante no Processo nº ${proc}, com efeitos financeiros a contar de ${vig}.`
+      }]
+    };
+  },
+
+  gerarPortaria() {
+    if (!this.validar()) return;
+    $("xs").textContent = "";
+    DocGen._abrirModalPortarias([this.dadosPortaria()]);
+  },
+
+  registrar(tipo) {
+    const c = this.calc(), k = `RSC|${this.v("siape")}|${this.v("dvig")}`, hoje = Utils.hojeIso();
+    let reg = State.emitidos.find(x => x.k === k);
+    if (!reg) { reg = { k, car: "rsc", siape: this.v("siape"), nome: this.v("nome") }; State.emitidos.push(reg); }
+    Object.assign(reg, { de: this.v("tit"), para: "RSC-PCCTAE-" + c.niv, vig: Utils.fmtIsoBr(this.v("dvig")), proc: this.v("proc") });
+    reg.snap = Snap.rsc();
+    if (tipo === "parecer") reg.parecer = hoje;
+    else {
+      reg.portaria = hoje; reg.nport = $("p_num").value;
+      const raw = String($("p_num").value || "").trim(), n = parseInt(raw, 10);
+      if (!isNaN(n)) $("p_num").value = String(n + 1).padStart(raw.length, "0");
+    }
+    State.saveEmitidos();
+    $("xs").textContent = tipo === "portaria" ? `Portaria registrada em emitidos. Próximo nº: ${$("p_num").value}.` : "Registro salvo na lista de emitidos.";
+  },
+
+  limpar() {
+    ["nome", "siape", "cargo", "lot", "dexp", "proc", "pts", "dvig", "dcrsc", "busca", "pdf"].forEach(i => { $("r_" + i).value = ""; });
+    $("r_crsc").selectedIndex = 0; $("r_tit").selectedIndex = 0; $("r_niv").value = "III"; $("r_est").value = "nao";
+    $("r_em").checked = false; $("r_msg").textContent = ""; $("r_res").innerHTML = "";
+    this.render();
+  }
+};
+
+/* ==========================================================================
+   10. PASTA DE DADOS E CONTROLADOR PRINCIPAL DA APLICAÇÃO
+   ========================================================================== */
+const Pasta = {
+  handle: null,
+  _db: () => new Promise((res, rej) => { const q = indexedDB.open("progesp_fs", 1); q.onupgradeneeded = () => q.result.createObjectStore("h"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }),
+  async _idb(mode, fn) {
+    const db = await this._db();
+    return new Promise((res, rej) => { const tx = db.transaction("h", mode), rq = fn(tx.objectStore("h")); tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => rej(tx.error); });
+  },
+  async init() {
+    if (!window.showDirectoryPicker) {
+      $("msgPasta").textContent = "Este navegador não permite ler pastas (use Chrome ou Edge). O envio manual de arquivos continua disponível.";
+      $("btnPastaEsc").disabled = true;
+      return;
+    }
+    try { this.handle = await this._idb("readonly", s => s.get("pasta")); } catch (_) {}
+    if (!this.handle) return;
+    $("btnPastaLer").hidden = false;
+    $("btnToggleManual").hidden = false;
+    $("cardUploadBases").hidden = true;
+    $("msgPasta").textContent = `Pasta vinculada: ${this.handle.name}`;
+    try { if ((await this.handle.queryPermission({ mode: "read" })) === "granted") await this.ler(false); } catch (_) {}
+  },
+  async escolher() {
+    try {
+      this.handle = await window.showDirectoryPicker({ id: "progesp-dados", mode: "read" });
+      try { await this._idb("readwrite", s => s.put(this.handle, "pasta")); } catch (_) {}
+      $("btnPastaLer").hidden = false;
+      await this.ler(true);
+    } catch (e) {
+      if (e.name !== "AbortError") $("msgPasta").textContent = "Não foi possível abrir a pasta: " + e.message + " (se for uma pasta do sistema, como Documentos, use uma subpasta).";
+    }
+  },
+  async ler(gesto) {
+    const h = this.handle;
+    if (!h) return;
+    try {
+      let perm = await h.queryPermission({ mode: "read" });
+      if (perm !== "granted") { if (!gesto) return; perm = await h.requestPermission({ mode: "read" }); }
+      if (perm !== "granted") { $("msgPasta").textContent = "Permissão negada para a pasta."; return; }
+
+      const arqs = [];
+      for await (const [nome, e] of h.entries()) {
+        if (e.kind === "file" && /\.(xls|xlsx|csv)$/i.test(nome) && !nome.startsWith("~$")) arqs.push(await e.getFile());
+      }
+      const msgs = await Importer.lerLoteBases(arqs);
+      $("cardUploadBases").hidden = true;
+      $("btnToggleManual").hidden = false;
+      $("msgPasta").textContent = `Pasta vinculada: ${h.name} · lida às ${new Date().toLocaleTimeString("pt-BR")}`;
+      $("detPasta").textContent = msgs.length ? msgs.join(" | ") : "Nenhum dos 3 arquivos reconhecido (Base de Servidores — Docentes, Base de Servidores — Taes, Dados Servidores).";
+    } catch (e) {
+      $("msgPasta").textContent = "Erro ao ler a pasta: " + e.message;
+    }
+  }
+};
+
+
+const AvalUI = {
+  modo: "relatorio",
+  ultimoRelatorio: [],
+
+  setModo(m) {
+    this.modo = m;
+    $("btnAvRel").className = m === "relatorio" ? "" : "sec";
+    $("btnAvInd").className = m === "servidor" ? "" : "sec";
+    $("avTabRelatorio").hidden = m !== "relatorio";
+    $("avTabServidor").hidden = m !== "servidor";
+    if (m === "relatorio") this.gerarRelatorio();
+    else this.mostrarServidor();
+  },
+
+  popularFiltros() {
+    const lista = State.bases.doc.avaliacoesLista || [];
+    $("avInfoBase").textContent = `${lista.length} servidor(es) com ciclos carregados`;
+
+    const sel = $("avFiltroCampus");
+    const atual = sel.value || "TODOS";
+    const campi = [...new Set(lista.map(s => s.campus || "Sem Lotação"))].sort();
+    sel.innerHTML = `<option value="TODOS">Todos os Campi</option>` + campi.map(c => `<option value="${Utils.esc(c)}">${Utils.esc(c)}</option>`).join("");
+    if (campi.includes(atual)) sel.value = atual;
+
+    $("avListaServidores").innerHTML = lista.map(s =>
+      `<option value="${Utils.esc(s.siape ? `${s.nome} (${s.siape})` : s.nome)}"></option>`
+    ).join("");
+  },
+
+  _badge(sit) {
+    const st = String(sit || "").trim();
+    const n = Utils.norm(st);
+    const chavesOk = ($("avalStatusOk").value || "").split(",").map(x => Utils.norm(x.trim())).filter(Boolean);
+    if (!st || /PENDENTE|ABERTO/.test(n)) return `<span class="badge badge-pend">${Utils.esc(st || "Pendente")}</span>`;
+    if (/INTERESSE|PARTICULAR|LICENCA|SEM VENCIMENTO/.test(n)) return `<span class="badge badge-warn">${Utils.esc(st)}</span>`;
+    if (!/REPROV|PENDENTE/.test(n) && chavesOk.some(k => n.includes(k))) return `<span class="badge badge-ok">${Utils.esc(st)}</span>`;
+    return `<span class="badge badge-warn">${Utils.esc(st)}</span>`;
+  },
+
+  render() {
+    this.popularFiltros();
+    if (this.modo === "relatorio") this.gerarRelatorio();
+    else this.mostrarServidor();
+  },
+
+  gerarRelatorio() {
+    const lista = State.bases.doc.avaliacoesLista || [];
+    const container = $("avResultadoRelatorio");
+    if (!lista.length) {
+      container.innerHTML = `<p class="note">Carregue a planilha de acompanhamento das avaliações acima para gerar as listas de ciclos.</p>`;
+      this.ultimoRelatorio = [];
+      return;
+    }
+
+    const mesFiltro = $("avFiltroMes").value;
+    const campusFiltro = $("avFiltroCampus").value;
+    const sitFiltro = $("avFiltroSituacao").value;
+    if (!mesFiltro) {
+      container.innerHTML = `<p class="note">Selecione um <b>Mês/Ano de Término do Ciclo</b> acima para listar os docentes com ciclo encerrando nesse período.</p>`;
+      this.ultimoRelatorio = [];
+      return;
+    }
+
+    const chavesOk = ($("avalStatusOk").value || "").split(",").map(x => Utils.norm(x.trim())).filter(Boolean);
+    const isOk = st => { const n = Utils.norm(st); return !!n && !/REPROV|PENDENTE/.test(n) && chavesOk.some(k => n.includes(k)); };
+    const isAfast = st => /INTERESSE|PARTICULAR|LICENCA|SEM VENCIMENTO/.test(Utils.norm(st));
+
+    this.ultimoRelatorio = [];
+    lista.forEach(s => {
+      if (campusFiltro !== "TODOS" && s.campus !== campusFiltro) return;
+      s.ciclos.forEach((c, idx) => {
+        const df = Utils.dday(c.fim);
+        if (!df) return;
+        const ym = `${df.getFullYear()}-${String(df.getMonth() + 1).padStart(2, "0")}`;
+        if (ym !== mesFiltro) return;
+        if (sitFiltro === "PENDENTES" && isOk(c.st)) return;
+        if (sitFiltro === "AFAST" && !isAfast(c.st)) return;
+
+        this.ultimoRelatorio.push({
+          Campus: s.campus,
+          Servidor: s.nome,
+          SIAPE: s.siape,
+          Email: s.email,
+          Ciclo: `Ciclo ${idx + 1}`,
+          Inicio: Utils.fmtDate(Utils.dday(c.ini)),
+          Termino: Utils.fmtDate(df),
+          Situacao: c.st || "Pendente / Em aberto",
+          Processo: s.processo
+        });
+      });
+    });
+
+    if (!this.ultimoRelatorio.length) {
+      container.innerHTML = `<p class="note">Nenhum docente encontrado para os filtros selecionados.</p>`;
+      return;
+    }
+
+    const porCampus = {};
+    this.ultimoRelatorio.forEach(item => {
+      (porCampus[item.Campus] = porCampus[item.Campus] || []).push(item);
+    });
+
+    let html = `<p class="note"><b>Total encontrado:</b> ${this.ultimoRelatorio.length} registro(s)</p>`;
+    Object.keys(porCampus).sort().forEach(campus => {
+      html += `<div class="campus-title">Lotação / Campus: ${Utils.esc(campus)} (${porCampus[campus].length})</div>`;
+      html += `<div class="wrap"><table class="t"><thead><tr>
+        <th>Servidor</th><th>SIAPE</th><th>E-mail</th><th>Ciclo</th><th>Período Avaliativo</th><th>Processo</th><th>Situação</th>
+      </tr></thead><tbody>`;
+      porCampus[campus].forEach(r => {
+        html += `<tr>
+          <td><b>${Utils.esc(r.Servidor)}</b></td>
+          <td>${Utils.esc(r.SIAPE || "—")}</td>
+          <td>${Utils.esc(r.Email || "—")}</td>
+          <td>${Utils.esc(r.Ciclo)}</td>
+          <td>${Utils.esc(r.Inicio)} a ${Utils.esc(r.Termino)}</td>
+          <td>${Utils.esc(r.Processo || "—")}</td>
+          <td>${this._badge(r.Situacao)}</td>
+        </tr>`;
+      });
+      html += `</tbody></table></div>`;
+    });
+    container.innerHTML = html;
+  },
+
+  mostrarServidor() {
+    const lista = State.bases.doc.avaliacoesLista || [];
+    const box = $("avDetalheServidor");
+    if (!lista.length) {
+      box.innerHTML = `<p class="note">Carregue a planilha de acompanhamento das avaliações acima para consultar os ciclos.</p>`;
+      return;
+    }
+    const termo = Utils.norm($("avBuscaServidor").value.trim());
+    if (!termo) { box.innerHTML = ""; return; }
+
+    const srv = lista.find(s =>
+      Utils.norm(`${s.nome} (${s.siape})`) === termo ||
+      Utils.norm(s.nome).includes(termo) ||
+      (s.siape && String(s.siape).includes(termo))
+    );
+    if (!srv) {
+      box.innerHTML = `<p class="note">Nenhum docente encontrado com esse nome ou SIAPE.</p>`;
+      return;
+    }
+
+    const linhas = srv.ciclos.map((c, idx) => `<tr>
+      <td><b>Ciclo ${idx + 1}</b></td>
+      <td>${Utils.fmtDate(Utils.dday(c.ini))}</td>
+      <td>${Utils.fmtDate(Utils.dday(c.fim))}</td>
+      <td>${this._badge(c.st)}</td>
+    </tr>`).join("");
+
+    box.innerHTML = `
+      <div class="grid-info" style="margin-bottom:14px">
+        <div><b>Servidor:</b><br>${Utils.esc(srv.nome)}</div>
+        <div><b>Campus / Lotação:</b><br>${Utils.esc(srv.campus)}</div>
+        <div><b>SIAPE:</b><br>${Utils.esc(srv.siape || "—")}</div>
+        <div><b>Data de Exercício:</b><br>${Utils.esc(srv.exercicio || "—")}</div>
+        <div><b>E-mail:</b><br>${Utils.esc(srv.email || "—")}</div>
+        <div><b>Processo:</b><br>${Utils.esc(srv.processo || "—")}</div>
+      </div>
+      <div class="wrap"><table class="t">
+        <thead><tr><th>Ciclo</th><th>Início</th><th>Término</th><th>Situação</th></tr></thead>
+        <tbody>${linhas || `<tr><td colspan="4" class="note">Nenhum ciclo registrado.</td></tr>`}</tbody>
+      </table></div>`;
+  },
+
+  exportarExcel() {
+    if (!this.ultimoRelatorio.length) {
+      alert("Gere um relatório primeiro antes de exportar.");
+      return;
+    }
+    const ws = XLSX.utils.json_to_sheet(this.ultimoRelatorio);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Avaliacoes_Mes");
+    XLSX.writeFile(wb, `Relatorio_Avaliacoes_${$("avFiltroMes").value || "geral"}.xlsx`);
+  },
+
+  imprimirRelatorio() {
+    const html = $("avResultadoRelatorio").innerHTML;
+    if (!this.ultimoRelatorio.length) { alert("Gere um relatório primeiro."); return; }
+    $("paper").innerHTML = `<div><h3 style="margin:0 0 8px">Relatório de Ciclos Avaliativos — ${Utils.esc($("avFiltroMes").value)}</h3>${html}</div>`;
+    $("xb").innerHTML = "";
+    $("xs").textContent = "";
+    $("parecer").classList.add("open");
+  }
+};
+
+const App = {
+  init() {
+    State.init();
+    Pasta.init();
+    $("refDate").valueAsDate = new Date();
+    $("p_data").valueAsDate = new Date();
+
+    $("fileBase").onchange = async e => {
+      const files = e.target.files;
+      if (!files || !files.length) return;
+      try {
+        const msgs = await Importer.lerLoteBases(files);
+        $("msgBase").textContent = msgs.length
+          ? msgs.join(" | ")
+          : "Nenhum arquivo reconhecido. Use os nomes: Base de Servidores — Docentes, Base de Servidores — Taes ou Dados Servidores.";
+      } catch (err) {
+        $("msgBase").textContent = "Erro: " + err.message;
+      }
+      e.target.value = "";
+    };
+
+    $("fileAval").onchange = async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        $("msgAval").textContent = await Importer.lerAvaliacoesDoc(f);
+        this.render();
+      } catch (err) {
+        $("msgAval").textContent = "Erro: " + err.message;
+      }
+      e.target.value = "";
+    };
+
+    ["p_prog", "p_AB", "p_BC", "p_CD", "p_tae", "refDate", "avalStatusOk", "avalExigir"].forEach(id => {
+      $(id).onchange = () => this.render();
+    });
+
+    $("secTitulacao").addEventListener("input", () => {
+      if (State.subAba === "tit") {
+        TitUI.salvarRascunho(State.carreira);
+        TitUI.render();
+      }
+    });
+    $("secTitulacao").addEventListener("change", () => {
+      if (State.subAba === "tit") {
+        TitUI.salvarRascunho(State.carreira);
+        TitUI.render();
+      }
+    });
+
+    $("fbk").onchange = async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        const arr = Array.isArray(parsed) ? parsed : (parsed.emitidos || []);
+        arr.forEach(x => { if (x && x.k && !State.emitidos.find(y => y.k === x.k)) State.emitidos.push(x); });
+        if (parsed && !Array.isArray(parsed) && parsed.exercicioOverrides) {
+          State.exercicioOverrides = { ...State.exercicioOverrides, ...parsed.exercicioOverrides };
+          State.saveExercicioOverrides();
+        }
+        State.saveEmitidos();
+        Painel.abrir();
+        $("pst").textContent = "Backup restaurado com sucesso.";
+      } catch (_) {
+        $("pst").textContent = "Arquivo JSON inválido.";
+      }
+    };
+
+    this.render();
+  },
+
+  preambuloProReitor() {
+    return $("p_subst") && $("p_subst").checked
+      ? "O PRÓ-REITOR DE GESTÃO DE PESSOAS EM EXERCÍCIO DA UNIVERSIDADE FEDERAL DA FRONTEIRA SUL - UFFS"
+      : "O PRÓ-REITOR DE GESTÃO DE PESSOAS DA UNIVERSIDADE FEDERAL DA FRONTEIRA SUL - UFFS";
+  },
+
+  toggleSubstituto(isSubst) {
+    $("p_preambulo_preview").innerHTML = `Preâmbulo: <b>${this.preambuloProReitor()}</b>`;
+    if (isSubst && $("p_cargo").value.trim() === "Pró-Reitor de Gestão de Pessoas") {
+      $("p_cargo").value = "Pró-Reitor de Gestão de Pessoas em Exercício";
+    } else if (!isSubst && $("p_cargo").value.trim() === "Pró-Reitor de Gestão de Pessoas em Exercício") {
+      $("p_cargo").value = "Pró-Reitor de Gestão de Pessoas";
+    }
+  },
+
+  setCarreira(carId) {
+    if (State.carreira !== carId) {
+      TitUI.salvarRascunho(State.carreira);
+      State.carreira = carId;
+      if (!Carreiras[carId].subAbas.some(x => x.id === State.subAba)) State.subAba = "prog";
+      TitUI.carregarRascunho(carId);
+    }
+    $("msgBase").textContent = "";
+    this.render();
+  },
+
+  setSubAba(subId) {
+    State.subAba = subId;
+    this.render();
+  },
+
+  toggleUploadManual() {
+    $("cardUploadBases").hidden = !$("cardUploadBases").hidden;
+  },
+
+  limparCacheLocal() {
+    if (!confirm("Deseja limpar as planilhas carregadas em cache? (O histórico de emitidos será mantido)")) return;
+    State.bases.doc.servidores = [];
+    State.bases.doc.complemento = {};
+    State.bases.tae.servidores = [];
+    State.bases.tae.complemento = {};
+    State.saveBases();
+    $("msgBase").textContent = "Bases limpas.";
+    this.render();
+  },
+
+  render() {
+    const car = Carreiras[State.carreira];
+    const isDoc = State.carreira === "doc";
+    const isProg = State.subAba === "prog";
+
+    $("bdgDoc").textContent = State.bases.doc.servidores.length;
+    $("bdgTae").textContent = State.bases.tae.servidores.length;
+    $("btnCarDoc").className = isDoc ? "active" : "";
+    $("btnCarTae").className = !isDoc ? "active" : "";
+
+    $("subTabs").innerHTML = car.subAbas.map(s => `
+      <button class="${State.subAba === s.id ? "" : "sec"}" onclick="App.setSubAba('${s.id}')">${s.label}</button>
+    `).join("");
+
+    const subMeta = car.subAbas.find(s => s.id === State.subAba);
+    $("pageTitle").textContent = subMeta.titulo;
+    $("pageSub").textContent = subMeta.sub;
+
+    const isAval = State.subAba === "aval";
+    $("cardAvalDoc").hidden = !(isDoc && (isProg || isAval));
+    $("cardParams").hidden = !isProg;
+    $("paramsDoc").hidden = !isDoc;
+    $("noteDocTitular").hidden = !isDoc;
+    $("paramsTae").hidden = isDoc;
+    $("optSemDout").hidden = !isDoc;
+    if (!isDoc && $("fltStatus").value === "semdout") $("fltStatus").value = "todos";
+
+    $("secRsc").hidden = State.subAba !== "rsc";
+    $("secAvalCiclos").hidden = !isAval;
+    if (isProg) {
+      $("secTitulacao").hidden = true;
+      ProgUI.render();
+    } else if (isAval) {
+      $("secProgressao").hidden = true;
+      $("secTitulacao").hidden = true;
+      AvalUI.render();
+    } else if (State.subAba === "rsc") {
+      $("secProgressao").hidden = true;
+      $("secTitulacao").hidden = true;
+      RscUI.render();
+    } else {
+      $("secProgressao").hidden = true;
+      $("secTitulacao").hidden = false;
+      TitUI.render();
+    }
+  }
+};
+
+App.init();
+</script>
+</body>
+</html>
