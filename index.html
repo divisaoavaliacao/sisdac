@@ -50,7 +50,7 @@
 }
 html { scroll-padding-top: env(safe-area-inset-top, 0px); }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.app { max-width: 1160px; margin: 0 auto; padding: 16px; }
+.app { max-width: 96%; margin: 0 auto; padding: 16px; }
 h1 { font-size: 20px; margin: 0 0 4px; }
 .sub { color: var(--fg); opacity: .75; margin: 0 0 14px; font-size: 13.5px; }
 .card { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
@@ -103,10 +103,22 @@ table.t { border-collapse: collapse; width: 100%; font-size: 13px; }
 .ac-item { border: 1px solid var(--bd); border-radius: 6px; padding: 6px 10px; margin-top: 4px; cursor: pointer; background: var(--bg); }
 .ac-item:hover { border-color: var(--ac); background: var(--ac-soft); }
 
+#avResultadoRelatorio .t th, #avResultadoRelatorio .t td,
+#secProgressao .t th, #secProgressao .t td,
+#paper .t th, #paper .t td { white-space: normal; word-wrap: break-word; overflow-wrap: anywhere; vertical-align: top; }
+#secProgressao .t input[size="20"] { width: 100%; min-width: 145px; max-width: 175px; box-sizing: border-box; font-size: 12.5px; }
+#avResultadoRelatorio .t td:first-child,
+#paper .t td:first-child { min-width: 180px; max-width: 280px; }
 @media print {
+  @page { size: landscape; margin: 10mm; }
   .app, #parecer .bar, .nopr { display: none !important; }
-  #parecer { position: static; display: block !important; padding: 0; background: #fff; }
-  #paper { border: 0; padding: 0; }
+  #parecer { position: static; display: block !important; padding: 0; background: #fff; overflow: visible !important; }
+  #paper { max-width: none !important; width: 100% !important; border: 0; padding: 0; }
+  #paper .wrap { overflow: visible !important; }
+  #paper .t { width: 100% !important; font-size: 11px !important; table-layout: auto; }
+  #paper .t th, #paper .t td { white-space: normal !important; padding: 4px 6px !important; }
+  .campus-title { break-after: avoid; page-break-after: avoid; }
+  #paper .t tr { break-inside: avoid; page-break-inside: avoid; }
 }
 .brand { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: #ffffff; color: #16362a; padding: 10px 18px; border-radius: 12px; border-bottom: 4px solid #008037; margin-bottom: 14px; }
 .brand img { height: 54px; width: auto; display: block; }
@@ -196,7 +208,7 @@ table.t { border-collapse: collapse; width: 100%; font-size: 13px; }
     <div class="row" style="margin-top:8px">
       <label>Data de referência <input type="date" id="refDate"></label>
     </div>
-    <p class="note" id="noteDocTitular" style="margin:8px 0 0">Para Titular, exigem-se doutorado e aprovação em memorial/tese (informe a data da banca). A vigência é a mais tardia entre interstício e banca.</p>
+    <p class="note" id="noteDocTitular" style="margin:8px 0 0">Para Titular, exigem-se doutorado e aprovação em memorial/tese (informe a data do requerimento ou da banca). Conforme entendimento do SIPEC, a vigência é a mais tardia entre o cumprimento dos 24 meses (interstício) e a data do requerimento.</p>
   </div>
 
   <!-- Card de Dados da Portaria (Comum) -->
@@ -775,7 +787,7 @@ const Carreiras = {
       let status, cls;
       if (semD) { status = "Sem doutorado"; cls = "no"; }
       else if (ev && ev.afastado) { status = "Em afastamento / licença"; cls = "wa"; }
-      else if (to === "D001" && !banca) { status = "Aguardando banca"; cls = "wa"; }
+      else if (to === "D001" && !banca) { status = "Aguardando req./banca"; cls = "wa"; }
       else if (dias > 0) { status = `Faltam ${dias} dias`; cls = dias <= 90 ? "wa" : ""; }
       else if (!evOk) { status = "Avaliação não concluída"; cls = "wa"; }
       else { status = "Apto"; cls = "ok"; }
@@ -795,7 +807,7 @@ const Carreiras = {
       const T = `border='1' cellspacing='0' cellpadding='4' style='width:100%;border-collapse:collapse'`;
       const H = t => `<p style='font-size:14px;font-weight:bold;margin:14px 0 4px'>${t}</p>`;
       const ce = `style='text-align:center'`;
-      const obs = c.to === "D001" && r.banca ? `Aprovado na Banca de Prof. titular em ${Utils.fmtDate(Utils.parseDate(r.banca))}` : "";
+      const obs = c.to === "D001" && r.banca ? `Data do requerimento / aprovação na Banca de Prof. Titular: ${Utils.fmtDate(Utils.parseDate(r.banca))}` : "";
       return `<div style='font-family:Arial,sans-serif;font-size:13px;line-height:1.5;color:#000'>
         <p ${ce}><b>PARECER PARA ${tipo.toUpperCase()} NA CARREIRA DO MAGISTÉRIO SUPERIOR</b></p><hr>
         ${H("1 - Identificação")}
@@ -1258,7 +1270,7 @@ const ProgUI = {
 
     const isDoc = State.carreira === "doc";
     $("theadProg").innerHTML = isDoc
-      ? `<tr><th></th><th>SIAPE</th><th>Nome</th><th>Data Exerc.</th><th>Processo</th><th>Posição atual</th><th>Última prog.</th><th>Tipo</th><th>Destino</th><th>Descontos</th><th>Banca (Titular)</th><th>Vigência</th><th>Avaliação</th><th>Situação</th><th>Ação</th></tr>`
+      ? `<tr><th></th><th>SIAPE</th><th>Nome</th><th>Data Exerc.</th><th>Processo</th><th>Posição atual</th><th>Última prog.</th><th>Tipo</th><th>Destino</th><th>Descontos</th><th>Vigência</th><th>Avaliação</th><th>Situação</th><th>Ação</th></tr>`
       : `<tr><th></th><th>SIAPE</th><th>Nome</th><th>Data Exerc.</th><th>Processo</th><th>Cargo</th><th>Padrão</th><th>Última prog.</th><th>Descontos</th><th>Vigência</th><th>Situação</th><th>Ação</th></tr>`;
 
     lista.forEach(r => { r.c = car.calcular(r); });
@@ -1299,7 +1311,7 @@ const ProgUI = {
     }
     $("cntTabela").textContent = info;
 
-    const colSpanTotal = isDoc ? 15 : 12;
+    const colSpanTotal = isDoc ? 14 : 12;
     $("tbodyProg").innerHTML = visiveis.map(k => {
       const r = lista[k], c = r.c;
       if (c.err) {
@@ -1317,8 +1329,8 @@ const ProgUI = {
 
       if (isDoc) {
         const inpBanca = c.to === "D001"
-          ? `<input type="date" value="${r.banca || ""}" onchange="ProgUI.setBanca(${k}, this.value)">`
-          : "—";
+          ? `<div style="margin-top:4px"><span class="note">Req./Banca:</span><br><input type="date" value="${r.banca || ""}" onchange="ProgUI.setBanca(${k}, this.value)"></div>`
+          : "";
         const avalHtml = r.ev ? `<span class="${r.ev.ok ? "ok" : "wa"}">${Utils.esc(r.ev.txt)}</span>` : "—";
         return `<tr${rowStyle}>
           <td>${chk}</td>
@@ -1331,8 +1343,7 @@ const ProgUI = {
           <td>${c.promo ? "Promoção" : "Progressão"}</td>
           <td>${car.formatNivel(c.to)}</td>
           <td>${btnDesc}</td>
-          <td>${inpBanca}</td>
-          <td>${Utils.fmtDate(c.end)}</td>
+          <td>${Utils.fmtDate(c.end)}${inpBanca}</td>
           <td>${avalHtml}</td>
           <td class="${c.cls}">${c.status}${tagEmit}</td>
           <td><button class="sec" onclick="DocGen.gerarPortariaLinha(${k})" title="Gerar portaria individual deste servidor">Portaria</button></td>
