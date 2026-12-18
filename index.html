@@ -804,7 +804,7 @@ const Carreiras = {
     gerarHtmlParecer(r) {
       const c = r.c, d = r.d || {};
       const tipo = c.promo ? "Promoção" : "Progressão";
-      const T = `border='1' cellspacing='0' cellpadding='4' style='width:100%;border-collapse:collapse'`;
+      const T = `width='100%' border='1' cellspacing='0' cellpadding='4' style='width:100%;min-width:100%;border-collapse:collapse;table-layout:fixed'`;
       const H = t => `<p style='font-size:14px;font-weight:bold;margin:14px 0 4px'>${t}</p>`;
       const ce = `style='text-align:center'`;
       const obs = c.to === "D001" && r.banca ? `Data do requerimento / aprovação na Banca de Prof. Titular: ${Utils.fmtDate(Utils.parseDate(r.banca))}` : "";
@@ -812,19 +812,19 @@ const Carreiras = {
         <p ${ce}><b>PARECER PARA ${tipo.toUpperCase()} NA CARREIRA DO MAGISTÉRIO SUPERIOR</b></p><hr>
         ${H("1 - Identificação")}
         <table ${T}>
-          <tr><td colspan='2'>Servidor: ${Utils.esc(r.nome)}</td><td>Data de exercício: ${Utils.esc((r.exInfo && r.exInfo.data) || r.adm)}</td></tr>
-          <tr><td>Matrícula Siape: ${Utils.esc(r.siape)}</td><td colspan='2'>${Utils.campusLabel(r.unid)}</td></tr>
-          <tr><td colspan='2'>Cargo: ${Utils.esc(r.cargo)}</td><td>Classe/Nível: ${this.formatNivel(r.pos)}</td></tr>
+          <tr><td width='67%' colspan='2' style='width:67%;border:1px solid #000;padding:4px 6px'>Servidor: ${Utils.esc(r.nome)}</td><td width='33%' style='width:33%;border:1px solid #000;padding:4px 6px'>Data de exercício: ${Utils.esc((r.exInfo && r.exInfo.data) || r.adm)}</td></tr>
+          <tr><td width='33%' style='width:33%;border:1px solid #000;padding:4px 6px'>Matrícula Siape: ${Utils.esc(r.siape)}</td><td width='67%' colspan='2' style='width:67%;border:1px solid #000;padding:4px 6px'>${Utils.campusLabel(r.unid)}</td></tr>
+          <tr><td width='67%' colspan='2' style='width:67%;border:1px solid #000;padding:4px 6px'>Cargo: ${Utils.esc(r.cargo)}</td><td width='33%' style='width:33%;border:1px solid #000;padding:4px 6px'>Classe/Nível: ${this.formatNivel(r.pos)}</td></tr>
         </table><hr>
         ${H("2 - Avaliação")}
         ${AFASTAMENTOS.map(([k, l]) => `${l}: ${d[k] || 0}${Periodos.txt(r, k)}`).join("<br>")}<br>
         <b>2.1.9 Total de interrupção de efetivo exercício: ${sumDescontos(r)}</b><br>
-        <b>2.2 Parecer da comissão de avaliação: __ Aprovado</b><hr>
+        <b>2.2 Parecer da comissão de avaliação:  Aprovado</b><hr>
         ${H("3 - Parecer")}
         Em conformidade com Lei Nº 12.772/2012 e normativas correlatas, considerando os demais elementos arrolados no presente processo, depreende-se que o servidor <b>${c.apto ? "PREENCHE" : "NÃO PREENCHE"}</b> os requisitos para a ${tipo} conforme segue:<br><br>
         <table ${T}>
-          <tr><td rowspan='2' ${ce}>CLASSE/NÍVEL</td><td ${ce}>DE</td><td ${ce}>PARA</td><td ${ce}>VIGÊNCIA</td></tr>
-          <tr><td ${ce}>${this.formatNivel(r.pos)}</td><td ${ce}>${this.formatNivel(c.to)}</td><td ${ce}>${Utils.fmtDate(c.end)}</td></tr>
+          <tr><td width='25%' rowspan='2' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>CLASSE/NÍVEL</td><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>DE</td><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>PARA</td><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>VIGÊNCIA</td></tr>
+          <tr><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>${this.formatNivel(r.pos)}</td><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>${this.formatNivel(c.to)}</td><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>${Utils.fmtDate(c.end)}</td></tr>
         </table><br><hr>
         ${H("Observações:")}${obs}
       </div>`;
@@ -897,15 +897,15 @@ const Carreiras = {
 
     gerarHtmlParecer(r) {
       const c = r.c, d = r.d || {};
-      const T = `border='1' cellspacing='0' cellpadding='4' style='width:100%;border-collapse:collapse'`;
+      const T = `width='100%' border='1' cellspacing='0' cellpadding='4' style='width:100%;min-width:100%;border-collapse:collapse;table-layout:fixed'`;
       const ce = `style='text-align:center'`;
       const H = t => `<p style='font-size:14px;font-weight:bold;margin:14px 0 4px'>${t}</p>`;
       return `<div style='font-family:Times New Roman,serif;font-size:13px;line-height:1.5;color:#000'>
         ${H("1 - Identificação")}
         <table ${T}>
-          <tr><td colspan='2'>Servidor: ${Utils.esc(String(r.nome).trim())}</td><td>Data de exercício: ${Utils.esc((r.exInfo && r.exInfo.data) || r.adm)}</td></tr>
-          <tr><td>Matrícula Siape: ${Utils.esc(r.siape)}</td><td colspan='2'>${Utils.campusLabel(r.unid)}</td></tr>
-          <tr><td colspan='2'>Cargo: ${Utils.esc(String(r.cargo).trim())}</td><td>Classificação: ${c.p}</td></tr>
+          <tr><td width='67%' colspan='2' style='width:67%;border:1px solid #000;padding:4px 6px'>Servidor: ${Utils.esc(String(r.nome).trim())}</td><td width='33%' style='width:33%;border:1px solid #000;padding:4px 6px'>Data de exercício: ${Utils.esc((r.exInfo && r.exInfo.data) || r.adm)}</td></tr>
+          <tr><td width='33%' style='width:33%;border:1px solid #000;padding:4px 6px'>Matrícula Siape: ${Utils.esc(r.siape)}</td><td width='67%' colspan='2' style='width:67%;border:1px solid #000;padding:4px 6px'>${Utils.campusLabel(r.unid)}</td></tr>
+          <tr><td width='67%' colspan='2' style='width:67%;border:1px solid #000;padding:4px 6px'>Cargo: ${Utils.esc(String(r.cargo).trim())}</td><td width='33%' style='width:33%;border:1px solid #000;padding:4px 6px'>Classificação: ${c.p}</td></tr>
         </table>
         ${H("2 – Avaliação")}
         ${AFASTAMENTOS.map(([k, t]) => `${t}: ${d[k] || 0}${Periodos.txt(r, k)}`).join("<br>")}<br>
@@ -914,8 +914,8 @@ const Carreiras = {
         ${H("3 - Parecer")}
         Em conformidade com os parágrafos 1º e 2º do Art. 10-B da Lei Nº 11.091, de 12 Janeiro de 2005, e com os elementos arrolados depreende-se que o servidor ${c.apto ? "preenche" : "<b>não preenche</b>"} os requisitos para a Progressão por Mérito Profissional, conforme segue:<br><br>
         <table ${T}>
-          <tr><td rowspan='2' ${ce}>PADRÃO DE VENCIMENTO</td><td ${ce}>DE</td><td ${ce}>PARA</td><td ${ce}>VIGÊNCIA</td></tr>
-          <tr><td ${ce}>${c.p}</td><td ${ce}>${c.to}</td><td ${ce}>${Utils.fmtDate(c.end)}</td></tr>
+          <tr><td width='25%' rowspan='2' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>PADRÃO DE VENCIMENTO</td><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>DE</td><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>PARA</td><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>VIGÊNCIA</td></tr>
+          <tr><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>${c.p}</td><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>${c.to}</td><td width='25%' style='width:25%;text-align:center;border:1px solid #000;padding:4px 6px'>${Utils.fmtDate(c.end)}</td></tr>
         </table><br>
         <p style='text-align:justify'>Obs.: Conforme dispõe a LEI Nº 15.141, DE 2 DE JUNHO DE 2025, a partir de 1º de janeiro de 2025, a progressão por mérito consiste na mudança para o padrão de vencimento imediatamente subsequente, a cada doze meses de efetivo exercício, condicionada à obtenção de resultado satisfatório em programa de avaliação de desempenho. Ressalta-se que, para fins de contagem do interstício, será considerado o tempo computado desde a última progressão.</p>
       </div>`;
